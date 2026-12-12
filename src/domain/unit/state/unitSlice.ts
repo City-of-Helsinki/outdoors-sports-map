@@ -345,29 +345,27 @@ export const selectVisibleUnits = createSelector(
       const specificData = unitState[sportFilter as keyof typeof unitState] as string[] || [];
       
       // Use seasonal data if available, otherwise fall back to specific data
-      return seasonalData.length > 0 ? { data: seasonalData, isFromSeasonal: true } 
-                                     : { data: specificData, isFromSeasonal: false };
+      return seasonalData.length > 0 ? seasonalData : specificData;
     };
 
-    // Get data for current sport to determine which byId to use
-    const currentSportResult = getDataForSport(sport);
-
-    // Use the appropriate byId based on current sport's data source
-    const currentById = currentSportResult.isFromSeasonal ? unitState.seasonalById : unitState.byId;
-    
     // Build sport data with smart fallback per sport
     const currentSportData = {
-      [UnitFilters.ICE_SKATING]: getDataForSport(UnitFilters.ICE_SKATING).data,
-      [UnitFilters.SKIING]: getDataForSport(UnitFilters.SKIING).data,
-      [UnitFilters.SWIMMING]: getDataForSport(UnitFilters.SWIMMING).data,
-      [UnitFilters.ICE_SWIMMING]: getDataForSport(UnitFilters.ICE_SWIMMING).data,
-      [UnitFilters.SLEDDING]: getDataForSport(UnitFilters.SLEDDING).data,
-      [UnitFilters.HIKING]: getDataForSport(UnitFilters.HIKING).data,
+      [UnitFilters.ICE_SKATING]: getDataForSport(UnitFilters.ICE_SKATING),
+      [UnitFilters.SKIING]: getDataForSport(UnitFilters.SKIING),
+      [UnitFilters.SWIMMING]: getDataForSport(UnitFilters.SWIMMING),
+      [UnitFilters.ICE_SWIMMING]: getDataForSport(UnitFilters.ICE_SWIMMING),
+      [UnitFilters.SLEDDING]: getDataForSport(UnitFilters.SLEDDING),
+      [UnitFilters.HIKING]: getDataForSport(UnitFilters.HIKING),
       [UnitFilters.STATUS_OK]: (() => {
         const seasonalStatus = unitState.seasonalStatusOk || [];
         const specificStatus = unitState.status_ok || [];
         return seasonalStatus.length > 0 ? seasonalStatus : specificStatus;
       })(),
+    };
+
+    const unitDataForHelpers = {
+      ...unitState,
+      byId: { ...unitState.byId, ...unitState.seasonalById },
     };
 
     const hasHikingSportSpecification = sportSpecification
@@ -395,11 +393,6 @@ export const selectVisibleUnits = createSelector(
     }
 
     if (sportSpecification) {
-      // For helper functions, use the same byId as determined for current sport
-      const unitDataForHelpers = currentSportResult.isFromSeasonal 
-        ? { ...unitState, byId: unitState.seasonalById }
-        : unitState;
-
       if (hasHikingSportSpecification) {
         visibleUnits = union(
           hasSkiSportSpecification
@@ -431,7 +424,9 @@ export const selectVisibleUnits = createSelector(
       visibleUnits = intersection(visibleUnits, unitResultIDs);
     }
 
-    return visibleUnits.map((id: string) => currentById[id]).filter(Boolean);
+    return visibleUnits
+      .map((id: string) => unitDataForHelpers.byId[id])
+      .filter(Boolean);
   },
 );
 
