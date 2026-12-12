@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { configureStore } from '@reduxjs/toolkit';
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { defaultSerializeQueryArgs } from '@reduxjs/toolkit/query';
 import { expect } from 'vitest';
 
 import { apiSlice } from '../domain/api/apiSlice';
-import { initialSearchState, SearchState } from '../domain/unit/state/searchSlice';
-import { getSportUnitsQueryArgs } from '../domain/unit/state/unitApi';
+import type { AppState } from '../domain/app/types';
+import searchReducer, { initialSearchState, SearchState } from '../domain/unit/state/searchSlice';
+import { getSportUnitsQueryArgs, unitApi } from '../domain/unit/state/unitApi';
 import { NormalizedUnitSchema, SportFilter, Unit } from '../domain/unit/types';
 
 /**
@@ -177,4 +178,36 @@ export const createUnitQueriesState = ({
   }
 
   return createTestStoreState({ queries });
+};
+
+// A store with the API cache and the search state, for testing selectors
+export const createUnitStore = (search: Partial<SearchState> = {}) =>
+  configureStore({
+    reducer: combineReducers({
+      api: apiSlice.reducer,
+      search: searchReducer,
+    }),
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware().concat(apiSlice.middleware),
+    preloadedState: {
+      search: createInitialSearchState(search),
+    },
+  });
+
+export type UnitStore = ReturnType<typeof createUnitStore>;
+
+export const unitStoreState = (store: UnitStore) =>
+  store.getState() as unknown as AppState;
+
+// Put units into the query cache like a finished request would
+export const loadSeasonalUnits = async (store: UnitStore, units: Unit[]) => {
+  await store.dispatch(
+    unitApi.util.upsertQueryData('getAllSeasonalUnits', undefined, createMockSchema(units)),
+  );
+};
+
+export const loadSportUnits = async (store: UnitStore, sport: SportFilter, units: Unit[]) => {
+  await store.dispatch(
+    unitApi.util.upsertQueryData('getUnits', getSportUnitsQueryArgs(sport)!, createMockSchema(units)),
+  );
 };

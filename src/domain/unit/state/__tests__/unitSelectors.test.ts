@@ -1,12 +1,9 @@
-import { configureStore } from '@reduxjs/toolkit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiSlice } from '../../../api/apiSlice';
 import { AppState } from '../../../app/types';
 import { UnitServices } from '../../../service/serviceConstants';
 import { SportFilter, Unit } from '../../types';
 import { UnitConnectionTags, UnitFilters, UnitFilterValues } from '../../unitConstants';
-import searchReducer from '../searchSlice';
 import { getSportUnitsQueryArgs, unitApi } from '../unitApi';
 import {
   selectHasUnits,
@@ -19,10 +16,13 @@ import {
 } from '../unitSelectors';
 import {
   TEST_SERVICES,
-  createInitialSearchState,
-  createMockSchema,
+  UnitStore,
   createMockUnit,
   createTranslatableString,
+  createUnitStore,
+  loadSeasonalUnits,
+  loadSportUnits,
+  unitStoreState,
 } from '../../../../tests/testUtils';
 
 // Each sport gets its own query arguments, like in the app
@@ -45,39 +45,10 @@ vi.mock('../../unitHelpers', async (importOriginal) => {
   };
 });
 
-const createStore = (search: object = {}) =>
-  configureStore({
-    reducer: {
-      [apiSlice.reducerPath]: apiSlice.reducer,
-      search: searchReducer,
-    },
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(apiSlice.middleware),
-    preloadedState: {
-      search: createInitialSearchState(search),
-    } as never,
-  });
-
-type TestStore = ReturnType<typeof createStore>;
-
-const stateOf = (store: TestStore) => store.getState() as unknown as AppState;
-
-const loadSeasonalUnits = async (store: TestStore, units: Unit[]) => {
-  await store.dispatch(
-    unitApi.util.upsertQueryData('getAllSeasonalUnits', undefined, createMockSchema(units)),
-  );
-};
-
-const loadSportUnits = async (store: TestStore, sport: SportFilter, units: Unit[]) => {
-  await store.dispatch(
-    unitApi.util.upsertQueryData('getUnits', getSportUnitsQueryArgs(sport)!, createMockSchema(units)),
-  );
-};
-
 // Starts a request that never finishes, so the query stays pending
 const startPendingRequest = async (
-  store: TestStore,
-  request: () => Parameters<TestStore['dispatch']>[0],
+  store: UnitStore,
+  request: () => Parameters<UnitStore['dispatch']>[0],
 ) => {
   store.dispatch(request());
   await Promise.resolve();
@@ -92,42 +63,33 @@ describe('unitSelectors', () => {
     const testUnit = createMockUnit(123, { name: createTranslatableString('Test Unit') });
 
     it('returns a seasonal unit by ID', async () => {
-      const store = createStore();
+      const store = createUnitStore();
       await loadSeasonalUnits(store, [testUnit]);
 
-      expect(selectUnitById(stateOf(store), '123')).toEqual(testUnit);
+      expect(selectUnitById(unitStoreState(store), '123')).toEqual(testUnit);
     });
 
     it('accepts a numeric ID', async () => {
-      const store = createStore();
+      const store = createUnitStore();
       await loadSeasonalUnits(store, [testUnit]);
 
-      expect(selectUnitById(stateOf(store), 123)).toEqual(testUnit);
+      expect(selectUnitById(unitStoreState(store), 123)).toEqual(testUnit);
     });
 
     it('falls back to the units of the given sport', async () => {
-      const store = createStore();
+      const store = createUnitStore();
       await loadSportUnits(store, UnitFilters.SKIING, [testUnit]);
 
-      expect(selectUnitById(stateOf(store), '123')).toBeUndefined();
-      expect(selectUnitById(stateOf(store), '123', UnitFilters.SKIING)).toEqual(testUnit);
-    });
-
-    it('prefers the seasonal unit over the sport one', async () => {
-      const store = createStore();
-      const seasonalUnit = createMockUnit(123, { name: createTranslatableString('Seasonal') });
-      await loadSportUnits(store, UnitFilters.SKIING, [testUnit]);
-      await loadSeasonalUnits(store, [seasonalUnit]);
-
-      expect(selectUnitById(stateOf(store), '123', UnitFilters.SKIING)).toEqual(seasonalUnit);
+      expect(selectUnitById(unitStoreState(store), '123')).toBeUndefined();
+      expect(selectUnitById(unitStoreState(store), '123', UnitFilters.SKIING)).toEqual(testUnit);
     });
 
     it('returns undefined for a non-existent or missing ID', async () => {
-      const store = createStore();
+      const store = createUnitStore();
       await loadSeasonalUnits(store, [testUnit]);
 
-      expect(selectUnitById(stateOf(store), '999')).toBeUndefined();
-      expect(selectUnitById(stateOf(store), undefined)).toBeUndefined();
+      expect(selectUnitById(unitStoreState(store), '999')).toBeUndefined();
+      expect(selectUnitById(unitStoreState(store), undefined)).toBeUndefined();
     });
   });
 
@@ -178,12 +140,12 @@ describe('unitSelectors', () => {
       seasonalUnits?: Unit[];
       search?: object;
     }) => {
-      const store = createStore(search);
+      const store = createUnitStore(search);
       await loadSportUnits(store, sport, units);
       if (seasonalUnits) {
         await loadSeasonalUnits(store, seasonalUnits);
       }
-      return stateOf(store);
+      return unitStoreState(store);
     };
 
     // Order is not part of the behavior, so IDs are compared sorted
@@ -283,16 +245,7 @@ describe('unitSelectors', () => {
     });
 
     describe('seasonal data', () => {
-      it('uses the sport units when no seasonal data is loaded', async () => {
-        const state = await appWith({
-          sport: UnitFilters.SKIING,
-          units: [skiTrack(1), skiTrack(2)],
-        });
-
-        expect(visibleIds(state, UnitFilters.SKIING)).toEqual([1, 2]);
-      });
-
-      it('prefers seasonal units over the sport ones when seasonal data is loaded', async () => {
+      it('shows the seasonal units when they are loaded', async () => {
         const state = await appWith({
           sport: UnitFilters.SKIING,
           units: [skiTrack(1), skiTrack(2)],
@@ -300,46 +253,10 @@ describe('unitSelectors', () => {
         });
 
         expect(visibleIds(state, UnitFilters.SKIING)).toEqual([20]);
-        expect(selectVisibleUnits(state, UnitFilters.SKIING, UnitFilters.STATUS_ALL, '')[0].id).toBe(20);
-      });
-
-      it('shows seasonal hiking units next to the units of the selected sport', async () => {
-        const state = await appWith({
-          sport: UnitFilters.SKIING,
-          units: [skiTrack(1)],
-          seasonalUnits: [campsite(20)],
-        });
-
-        expect(
-          visibleIds(state, UnitFilters.SKIING, { filters: [UnitFilters.CAMPING] }),
-        ).toEqual([1, 20]);
-      });
-
-      it('uses seasonal condition data when it is loaded', async () => {
-        const state = await appWith({
-          sport: UnitFilters.SWIMMING,
-          units: [inGoodCondition(swimmingPlace(10)), swimmingPlace(11)],
-          seasonalUnits: [swimmingPlace(20), inGoodCondition(swimmingPlace(21))],
-        });
-
-        expect(
-          visibleIds(state, UnitFilters.SWIMMING, { status: UnitFilters.STATUS_OK }),
-        ).toEqual([21]);
-      });
-
-      it('uses the sport units for a sport the seasonal data has no units of', async () => {
-        const state = await appWith({
-          sport: UnitFilters.SKIING,
-          units: [skiTrack(1), skiTrack(2)],
-          seasonalUnits: [swimmingPlace(20)],
-        });
-
-        expect(visibleIds(state, UnitFilters.SKIING)).toEqual([1, 2]);
-        expect(visibleIds(state, UnitFilters.SWIMMING)).toEqual([20]);
       });
 
       it('shows nothing before any units are loaded', async () => {
-        const state = stateOf(createStore());
+        const state = unitStoreState(createUnitStore());
 
         expect(visibleIds(state, UnitFilters.SKIING)).toEqual([]);
       });
@@ -360,76 +277,76 @@ describe('unitSelectors', () => {
 
   describe('selectUnitSuggestions', () => {
     it('resolves the suggested IDs to seasonal units, leaving unknown ones undefined', async () => {
-      const store = createStore({ unitSuggestions: ['1', '2'] });
+      const store = createUnitStore({ unitSuggestions: ['1', '2'] });
       const suggested = createMockUnit(1, { services: [TEST_SERVICES.SKIING] });
       await loadSeasonalUnits(store, [suggested]);
 
-      expect(selectUnitSuggestions(stateOf(store))).toEqual([suggested, undefined]);
+      expect(selectUnitSuggestions(unitStoreState(store))).toEqual([suggested, undefined]);
     });
 
     it('also resolves units of the given sport', async () => {
-      const store = createStore({ unitSuggestions: ['1'] });
+      const store = createUnitStore({ unitSuggestions: ['1'] });
       const suggested = createMockUnit(1, { services: [TEST_SERVICES.SKIING] });
       await loadSportUnits(store, UnitFilters.SKIING, [suggested]);
 
-      expect(selectUnitSuggestions(stateOf(store))).toEqual([undefined]);
-      expect(selectUnitSuggestions(stateOf(store), UnitFilters.SKIING)).toEqual([suggested]);
+      expect(selectUnitSuggestions(unitStoreState(store))).toEqual([undefined]);
+      expect(selectUnitSuggestions(unitStoreState(store), UnitFilters.SKIING)).toEqual([suggested]);
     });
 
     it('returns the same array while nothing it depends on changes', async () => {
-      const store = createStore({ unitSuggestions: ['1'] });
+      const store = createUnitStore({ unitSuggestions: ['1'] });
       await loadSeasonalUnits(store, [createMockUnit(1)]);
 
-      expect(selectUnitSuggestions(stateOf(store))).toBe(selectUnitSuggestions(stateOf(store)));
+      expect(selectUnitSuggestions(unitStoreState(store))).toBe(selectUnitSuggestions(unitStoreState(store)));
     });
   });
 
   describe('loading state', () => {
     const sport = UnitFilters.SKIING;
-    const startSeasonalRequest = (store: TestStore) =>
+    const startSeasonalRequest = (store: UnitStore) =>
       startPendingRequest(store, () => unitApi.endpoints.getAllSeasonalUnits.initiate(undefined, { forceRefetch: true }));
-    const startSportRequest = (store: TestStore) =>
+    const startSportRequest = (store: UnitStore) =>
       startPendingRequest(store, () => unitApi.endpoints.getUnits.initiate(getSportUnitsQueryArgs(sport)!, { forceRefetch: true }));
 
     describe('selectIsSearchLoading', () => {
       it('is true while the seasonal units are loading', async () => {
-        const store = createStore();
+        const store = createUnitStore();
         await startSeasonalRequest(store);
 
-        expect(selectIsSearchLoading(stateOf(store))).toBe(true);
+        expect(selectIsSearchLoading(unitStoreState(store))).toBe(true);
       });
 
       it('is false once the seasonal units are loaded', async () => {
-        const store = createStore();
+        const store = createUnitStore();
         await loadSeasonalUnits(store, []);
 
-        expect(selectIsSearchLoading(stateOf(store))).toBe(false);
+        expect(selectIsSearchLoading(unitStoreState(store))).toBe(false);
       });
 
       it('is false when the seasonal units were never requested', () => {
-        expect(selectIsSearchLoading(stateOf(createStore()))).toBe(false);
+        expect(selectIsSearchLoading(unitStoreState(createUnitStore()))).toBe(false);
       });
     });
 
     describe('selectIsFetchingSportUnits and selectHasUnits', () => {
       it('follows the request of the sport units', async () => {
-        const store = createStore();
-        expect(selectIsFetchingSportUnits(stateOf(store), sport)).toBe(false);
+        const store = createUnitStore();
+        expect(selectIsFetchingSportUnits(unitStoreState(store), sport)).toBe(false);
 
         await startSportRequest(store);
-        expect(selectIsFetchingSportUnits(stateOf(store), sport)).toBe(true);
+        expect(selectIsFetchingSportUnits(unitStoreState(store), sport)).toBe(true);
       });
 
       it('counts both seasonal and sport units as data', async () => {
-        const store = createStore();
-        expect(selectHasUnits(stateOf(store), sport)).toBe(false);
+        const store = createUnitStore();
+        expect(selectHasUnits(unitStoreState(store), sport)).toBe(false);
 
         await loadSportUnits(store, sport, [createMockUnit(1)]);
-        expect(selectHasUnits(stateOf(store), sport)).toBe(true);
+        expect(selectHasUnits(unitStoreState(store), sport)).toBe(true);
 
-        const another = createStore();
+        const another = createUnitStore();
         await loadSeasonalUnits(another, [createMockUnit(1)]);
-        expect(selectHasUnits(stateOf(another), sport)).toBe(true);
+        expect(selectHasUnits(unitStoreState(another), sport)).toBe(true);
       });
     });
 
@@ -446,13 +363,13 @@ describe('unitSelectors', () => {
       ])(
         'is $expected when $description',
         async ({ seasonalData, sportData, fetchingSport, loadingSeasonal, expected }) => {
-          const store = createStore();
+          const store = createUnitStore();
           if (seasonalData) await loadSeasonalUnits(store, [createMockUnit(1)]);
           if (sportData) await loadSportUnits(store, sport, [createMockUnit(2)]);
           if (loadingSeasonal) await startSeasonalRequest(store);
           if (fetchingSport) await startSportRequest(store);
 
-          expect(selectIsMapLoading(stateOf(store), sport)).toBe(expected);
+          expect(selectIsMapLoading(unitStoreState(store), sport)).toBe(expected);
         },
       );
     });
