@@ -56,7 +56,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': resolve(__dirname, './src'),
-      '~': '/node_modules'
+      '~': '/node_modules',
+      // Files in public/ are imported with absolute URLs, like in the app
+      '/assets': resolve(__dirname, './public/assets'),
     },
   },
   // Environment variables prefix

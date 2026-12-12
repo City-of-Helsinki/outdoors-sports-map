@@ -129,7 +129,7 @@ function UnitBrowserHeader({ onViewChange }: Props) {
       } else {
         const searchParams = new URLSearchParams(nextSearch);
 
-        history.push(`/fi/search?${searchParams.toString()}`);
+        history.push(`/${language}/search?${searchParams.toString()}`);
         
       }
 
@@ -138,7 +138,7 @@ function UnitBrowserHeader({ onViewChange }: Props) {
         params: pick(nextSearch, ["status", "sport"]),
       });
     },
-    [doSearch, triggerSearchUnits, history, searchMatch, appSearch],
+    [doSearch, triggerSearchUnits, history, searchMatch, appSearch, language],
   );
 
   const handleOnClear = useCallback(() => {
