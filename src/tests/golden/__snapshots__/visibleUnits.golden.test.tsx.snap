@@ -1,0 +1,337 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`unit data flow golden master > summer > hike sub-filter camping 1`] = `
+{
+  "alphabetical": "1074,1075,1076,1077,1086",
+  "byCondition": "1074:good,1075:good,1076:good,1077:good,1086:unknown",
+  "total": 5,
+}
+`;
+
+exports[`unit data flow golden master > summer > hike sub-filter cooking 1`] = `
+{
+  "alphabetical": "1069,1070,1071,1072,1073,1084",
+  "byCondition": "1069:good,1070:good,1071:good,1072:good,1073:good,1084:unknown",
+  "total": 6,
+}
+`;
+
+exports[`unit data flow golden master > summer > hike sub-filter leanto 1`] = `
+{
+  "alphabetical": "1065,1066,1067,1068,1088",
+  "byCondition": "1065:good,1066:good,1067:good,1068:good,1088:good",
+  "total": 5,
+}
+`;
+
+exports[`unit data flow golden master > summer > search 1`] = `
+{
+  "alphabetical": "1041,1039,1042,1040,1052,1051,1044,1045,1046,1048,1049,1043,1047,1050",
+  "byCondition": "1041:unknown,1039:unknown,1042:unknown,1040:unknown,1052:unknown,1051:unknown,1044:unknown,1045:unknown,1046:unknown,1048:unknown,1049:unknown,1043:unknown,1047:unknown,1050:unknown",
+  "total": 14,
+}
+`;
+
+exports[`unit data flow golden master > summer > sport hike 1`] = `
+{
+  "alphabetical": "1065,1066,1067,1068,1069,1070,1071,1072,1073,1074,1075,1076,1077,1078,1079,1080,1088,1087,1086,1084",
+  "byCondition": "1065:good,1066:good,1067:good,1068:good,1069:good,1070:good,1071:good,1072:good,1073:good,1074:good,1075:good,1076:good,1077:good,1078:good,1079:good,1080:good,1088:good,1087:good,1086:unknown,1084:unknown",
+  "total": 20,
+}
+`;
+
+exports[`unit data flow golden master > summer > sport iceswim 1`] = `
+{
+  "alphabetical": "1088",
+  "byCondition": "1088:good",
+  "total": 1,
+}
+`;
+
+exports[`unit data flow golden master > summer > sport swim 1`] = `
+{
+  "alphabetical": "1041,1039,1042,1040,1052,1051,1086,1044,1045,1046,1048,1049,1043,1047,1050",
+  "byCondition": "1041:unknown,1039:unknown,1042:unknown,1040:unknown,1052:unknown,1051:unknown,1086:unknown,1044:unknown,1045:unknown,1046:unknown,1048:unknown,1049:unknown,1043:unknown,1047:unknown,1050:unknown",
+  "total": 15,
+}
+`;
+
+exports[`unit data flow golden master > winter > changing the sport in the same session > ["/fi/?sport=iceskate","/fi/?sport=ski","/fi/?sport=hike&sportSpecification=cooking"] 1`] = `
+{
+  "alphabetical": "1069,1070,1071,1072,1073,1084",
+  "byCondition": "1069:good,1070:good,1071:good,1072:good,1073:good,1084:unknown",
+  "total": 6,
+}
+`;
+
+exports[`unit data flow golden master > winter > changing the sport in the same session > ["/fi/?sport=ski","/fi/?sport=iceskate"] 1`] = `
+{
+  "alphabetical": "1027,1038,1034,1023,1021,1030,1037,1024,1033,1036,1032,1085,1031,1028,1026,1035,1025,1029,1022",
+  "byCondition": "1027:good,1038:good,1034:good,1023:good,1021:satisfactory,1030:satisfactory,1037:unusable,1024:unusable,1033:unusable,1036:unusable,1032:unknown,1085:unknown,1031:unknown,1028:unknown,1026:unknown,1035:unknown,1025:unknown,1029:unknown,1022:unknown",
+  "total": 19,
+}
+`;
+
+exports[`unit data flow golden master > winter > changing the sport in the same session > ["/fi/?sport=ski&status=status_ok","/fi/?sport=sledding&status=status_ok"] 1`] = `
+{
+  "alphabetical": "1087",
+  "byCondition": "1087:good",
+  "total": 1,
+}
+`;
+
+exports[`unit data flow golden master > winter > partial API failures > all on-season units fail 1`] = `
+{
+  "alphabetical": "1012,1007,1014,1019,1006,1010,1015,1017,1005,1085,1016,1004,1001,1084,1008,1013,1020,1009,1011,1018",
+  "byCondition": "1012:good,1007:good,1014:satisfactory,1019:satisfactory,1006:satisfactory,1010:satisfactory,1015:satisfactory,1017:satisfactory,1005:unusable,1085:unknown,1016:unknown,1004:unknown,1001:unknown,1084:unknown,1008:unknown,1013:unknown,1020:unknown,1009:unknown,1011:unknown,1018:unknown",
+  "total": 22,
+}
+`;
+
+exports[`unit data flow golden master > winter > partial API failures > services fail 1`] = `
+{
+  "alphabetical": "1012,1007,1014,1019,1006,1010,1015,1017,1005,1085,1016,1004,1001,1084,1008,1013,1020,1009,1011,1018",
+  "byCondition": "1012:good,1007:good,1014:satisfactory,1019:satisfactory,1006:satisfactory,1010:satisfactory,1015:satisfactory,1017:satisfactory,1005:unusable,1085:unknown,1016:unknown,1004:unknown,1001:unknown,1084:unknown,1008:unknown,1013:unknown,1020:unknown,1009:unknown,1011:unknown,1018:unknown",
+  "total": 22,
+}
+`;
+
+exports[`unit data flow golden master > winter > partial API failures > small pages 1`] = `
+{
+  "alphabetical": "1012,1007,1014,1019,1006,1010,1015,1017,1005,1085,1016,1004,1001,1084,1008,1013,1020,1009,1011,1018",
+  "byCondition": "1012:good,1007:good,1014:satisfactory,1019:satisfactory,1006:satisfactory,1010:satisfactory,1015:satisfactory,1017:satisfactory,1005:unusable,1085:unknown,1016:unknown,1004:unknown,1001:unknown,1084:unknown,1008:unknown,1013:unknown,1020:unknown,1009:unknown,1011:unknown,1018:unknown",
+  "total": 22,
+}
+`;
+
+exports[`unit data flow golden master > winter > partial API failures > sport units fail 1`] = `
+{
+  "alphabetical": "1012,1007,1014,1019,1006,1010,1015,1017,1005,1085,1016,1004,1001,1084,1008,1013,1020,1009,1011,1018",
+  "byCondition": "1012:good,1007:good,1014:satisfactory,1019:satisfactory,1006:satisfactory,1010:satisfactory,1015:satisfactory,1017:satisfactory,1005:unusable,1085:unknown,1016:unknown,1004:unknown,1001:unknown,1084:unknown,1008:unknown,1013:unknown,1020:unknown,1009:unknown,1011:unknown,1018:unknown",
+  "total": 22,
+}
+`;
+
+exports[`unit data flow golden master > winter > search > q=00 with sport ski 1`] = `
+{
+  "alphabetical": "1001,1084",
+  "byCondition": "1001:unknown,1084:unknown",
+  "total": 2,
+}
+`;
+
+exports[`unit data flow golden master > winter > search > q=EiLöydy with sport ski 1`] = `
+{
+  "alphabetical": "",
+  "byCondition": "",
+  "total": 0,
+}
+`;
+
+exports[`unit data flow golden master > winter > search > q=Hiihtolatu with sport iceskate 1`] = `
+{
+  "alphabetical": "",
+  "byCondition": "",
+  "total": 0,
+}
+`;
+
+exports[`unit data flow golden master > winter > search > q=Hiihtolatu with sport ski 1`] = `
+{
+  "alphabetical": "1012,1007,1014,1019,1006,1010,1015,1017,1005,1016,1004,1001,1008,1013,1020,1009,1011,1018,1002,1003",
+  "byCondition": "1012:good,1007:good,1014:satisfactory,1019:satisfactory,1006:satisfactory,1010:satisfactory,1015:satisfactory,1017:satisfactory,1005:unusable,1016:unknown,1004:unknown,1001:unknown,1008:unknown,1013:unknown,1020:unknown,1009:unknown,1011:unknown,1018:unknown,1002:unknown,1003:unknown",
+  "total": 20,
+}
+`;
+
+exports[`unit data flow golden master > winter > search > q=Luistelu with sport iceskate 1`] = `
+{
+  "alphabetical": "1027,1038,1034,1023,1021,1030,1037,1024,1033,1036,1032,1031,1028,1026,1035,1025,1029,1022",
+  "byCondition": "1027:good,1038:good,1034:good,1023:good,1021:satisfactory,1030:satisfactory,1037:unusable,1024:unusable,1033:unusable,1036:unusable,1032:unknown,1031:unknown,1028:unknown,1026:unknown,1035:unknown,1025:unknown,1029:unknown,1022:unknown",
+  "total": 18,
+}
+`;
+
+exports[`unit data flow golden master > winter > search > q=Pulkka with sport sledding 1`] = `
+{
+  "alphabetical": "1063,1064,1062,1061,1060,1059",
+  "byCondition": "1063:unusable,1064:unusable,1062:unusable,1061:unknown,1060:unknown,1059:unknown",
+  "total": 6,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport hike > status status_all 1`] = `
+{
+  "alphabetical": "1069,1070,1071,1072,1073,1078,1079,1080,1088,1087,1084",
+  "byCondition": "1069:good,1070:good,1071:good,1072:good,1073:good,1078:good,1079:good,1080:good,1088:good,1087:good,1084:unknown",
+  "total": 11,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport hike > status status_ok 1`] = `
+{
+  "alphabetical": "1069,1070,1071,1073,1079,1080,1088,1087,1084",
+  "byCondition": "1069:good,1070:good,1071:good,1073:good,1079:good,1080:good,1088:good,1087:good,1084:unknown",
+  "total": 9,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport hike sub-filters > sportSpecification camping 1`] = `
+{
+  "alphabetical": "",
+  "byCondition": "",
+  "total": 0,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport hike sub-filters > sportSpecification cooking 1`] = `
+{
+  "alphabetical": "1069,1070,1071,1072,1073,1084",
+  "byCondition": "1069:good,1070:good,1071:good,1072:good,1073:good,1084:unknown",
+  "total": 6,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport hike sub-filters > sportSpecification infopoint 1`] = `
+{
+  "alphabetical": "",
+  "byCondition": "",
+  "total": 0,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport hike sub-filters > sportSpecification leanto 1`] = `
+{
+  "alphabetical": "1088",
+  "byCondition": "1088:good",
+  "total": 1,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport hike sub-filters > sportSpecification leanto,cooking 1`] = `
+{
+  "alphabetical": "1088,1069,1070,1071,1072,1073,1084",
+  "byCondition": "1088:good,1069:good,1070:good,1071:good,1072:good,1073:good,1084:unknown",
+  "total": 7,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport hike sub-filters > sportSpecification skilodge 1`] = `
+{
+  "alphabetical": "1078,1079,1080,1087",
+  "byCondition": "1078:good,1079:good,1080:good,1087:good",
+  "total": 4,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport hike sub-filters > sportSpecification with status_ok 1`] = `
+{
+  "alphabetical": "1088",
+  "byCondition": "1088:good",
+  "total": 1,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport iceskate > status status_all 1`] = `
+{
+  "alphabetical": "1027,1038,1034,1023,1021,1030,1037,1024,1033,1036,1032,1085,1031,1028,1026,1035,1025,1029,1022",
+  "byCondition": "1027:good,1038:good,1034:good,1023:good,1021:satisfactory,1030:satisfactory,1037:unusable,1024:unusable,1033:unusable,1036:unusable,1032:unknown,1085:unknown,1031:unknown,1028:unknown,1026:unknown,1035:unknown,1025:unknown,1029:unknown,1022:unknown",
+  "total": 19,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport iceskate > status status_ok 1`] = `
+{
+  "alphabetical": "1027,1038,1034,1023,1021,1030,1035,1025",
+  "byCondition": "1027:good,1038:good,1034:good,1023:good,1021:satisfactory,1030:satisfactory,1035:unknown,1025:unknown",
+  "total": 8,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport iceswim > status status_all 1`] = `
+{
+  "alphabetical": "1053,1054,1055,1056,1057,1058,1088",
+  "byCondition": "1053:good,1054:good,1055:good,1056:good,1057:good,1058:good,1088:good",
+  "total": 7,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport iceswim > status status_ok 1`] = `
+{
+  "alphabetical": "1053,1055,1088",
+  "byCondition": "1053:good,1055:good,1088:good",
+  "total": 3,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport ski > status status_all 1`] = `
+{
+  "alphabetical": "1012,1007,1014,1019,1006,1010,1015,1017,1005,1085,1016,1004,1001,1084,1008,1013,1020,1009,1011,1018",
+  "byCondition": "1012:good,1007:good,1014:satisfactory,1019:satisfactory,1006:satisfactory,1010:satisfactory,1015:satisfactory,1017:satisfactory,1005:unusable,1085:unknown,1016:unknown,1004:unknown,1001:unknown,1084:unknown,1008:unknown,1013:unknown,1020:unknown,1009:unknown,1011:unknown,1018:unknown",
+  "total": 22,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport ski > status status_ok 1`] = `
+{
+  "alphabetical": "1012,1007,1014,1019,1006,1010,1015,1017,1001,1084,1008,1013,1020,1011,1018",
+  "byCondition": "1012:good,1007:good,1014:satisfactory,1019:satisfactory,1006:satisfactory,1010:satisfactory,1015:satisfactory,1017:satisfactory,1001:unknown,1084:unknown,1008:unknown,1013:unknown,1020:unknown,1011:unknown,1018:unknown",
+  "total": 15,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport ski sub-filters > sportSpecification dog_skijoring_track 1`] = `
+{
+  "alphabetical": "1019,1015,1017,1005,1016,1001,1084,1013,1020,1009,1018",
+  "byCondition": "1019:satisfactory,1015:satisfactory,1017:satisfactory,1005:unusable,1016:unknown,1001:unknown,1084:unknown,1013:unknown,1020:unknown,1009:unknown,1018:unknown",
+  "total": 11,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport ski sub-filters > sportSpecification freestyle 1`] = `
+{
+  "alphabetical": "1007,1005,1001,1084,1013,1009,1011,1003",
+  "byCondition": "1007:good,1005:unusable,1001:unknown,1084:unknown,1013:unknown,1009:unknown,1011:unknown,1003:unknown",
+  "total": 8,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport ski sub-filters > sportSpecification freestyle,traditional 1`] = `
+{
+  "alphabetical": "1007,1010,1005,1004,1001,1084,1013,1009,1011,1003",
+  "byCondition": "1007:good,1010:satisfactory,1005:unusable,1004:unknown,1001:unknown,1084:unknown,1013:unknown,1009:unknown,1011:unknown,1003:unknown",
+  "total": 10,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport ski sub-filters > sportSpecification traditional 1`] = `
+{
+  "alphabetical": "1007,1010,1004,1001,1084,1013",
+  "byCondition": "1007:good,1010:satisfactory,1004:unknown,1001:unknown,1084:unknown,1013:unknown",
+  "total": 6,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport ski sub-filters > sportSpecification with status_ok 1`] = `
+{
+  "alphabetical": "1007,1001,1084,1013,1011",
+  "byCondition": "1007:good,1001:unknown,1084:unknown,1013:unknown,1011:unknown",
+  "total": 5,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport sledding > status status_all 1`] = `
+{
+  "alphabetical": "1087,1063,1064,1062,1061,1060,1059",
+  "byCondition": "1087:good,1063:unusable,1064:unusable,1062:unusable,1061:unknown,1060:unknown,1059:unknown",
+  "total": 7,
+}
+`;
+
+exports[`unit data flow golden master > winter > sport sledding > status status_ok 1`] = `
+{
+  "alphabetical": "1087",
+  "byCondition": "1087:good",
+  "total": 1,
+}
+`;
