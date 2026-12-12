@@ -907,6 +907,33 @@ describe('unitSlice', () => {
         expectVisibleUnits(result, [1, 2]);
       });
 
+      it('should resolve seasonal hiking units alongside regular selected-sport units', () => {
+        const state = createMockUnitState({
+          ski: ['1'],
+          seasonalHike: ['20'],
+        });
+        const skiUnit = createMockUnit(1, {
+          services: [TEST_SERVICES.SKIING],
+          connections: [],
+        });
+        const seasonalCampingUnit = createMockUnit(20, {
+          services: [UnitServices.CAMPING],
+          connections: [],
+        });
+        state.unit.byId = { '1': skiUnit };
+        state.unit.seasonalById = { '20': seasonalCampingUnit };
+
+        const result = selectVisibleUnits(
+          state,
+          UnitFilters.SKIING,
+          UnitFilters.STATUS_ALL,
+          UnitFilters.CAMPING,
+        );
+
+        expectVisibleUnits(result, [1, 20]);
+        expect(result[1]).toBe(seasonalCampingUnit);
+      });
+
       it('should combine hiking and skiing-specific filters', () => {
         const state = createMockUnitState({
           ski: ['1', '2'],
