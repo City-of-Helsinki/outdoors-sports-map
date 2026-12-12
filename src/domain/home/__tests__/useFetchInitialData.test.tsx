@@ -5,7 +5,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { ReactNode } from 'react';
 
 import useFetchInitialData from '../useFetchInitialData';
-import { unitApi } from '../../unit/state/unitSlice';
+import { apiSlice } from '../../api/apiSlice';
 import { UnitFilters } from '../../unit/unitConstants';
 import { createTestStoreState } from '../../../tests/testUtils';
 
@@ -40,7 +40,7 @@ vi.mock('../../service/serviceHelpers', () => ({
 // Mock the RTK Query hooks
 const mockUseGetServicesQuery = vi.fn();
 const mockUseGetAllSeasonalUnitsQuery = vi.fn();
-const mockUseUnitsWithState = vi.fn();
+const mockUseGetUnitsQuery = vi.fn();
 const mockUseLazySearchUnitsQuery = vi.fn();
 
 vi.mock('../../service/state/serviceSlice', async (importOriginal) => {
@@ -51,11 +51,12 @@ vi.mock('../../service/state/serviceSlice', async (importOriginal) => {
   };
 });
 
-vi.mock('../../unit/state/unitSlice', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../unit/state/unitSlice')>();
+vi.mock('../../unit/state/unitApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../unit/state/unitApi')>();
   return {
     ...actual,
     useGetAllSeasonalUnitsQuery: (...args: any[]) => mockUseGetAllSeasonalUnitsQuery(...args),
+    useGetUnitsQuery: (...args: any[]) => mockUseGetUnitsQuery(...args),
   };
 });
 
@@ -67,15 +68,11 @@ vi.mock('../../unit/state/searchSlice', async (importOriginal) => {
   };
 });
 
-vi.mock('../../unit/hooks/useUnitsWithState', () => ({
-  useUnitsWithState: (...args: any[]) => mockUseUnitsWithState(...args),
-}));
-
 describe('useFetchInitialData', () => {
   // Create a test store
   const createTestStore = () => configureStore({
     reducer: {
-      api: unitApi.reducer,
+      api: apiSlice.reducer,
     },
     preloadedState: createTestStoreState(),
   });
@@ -110,7 +107,7 @@ describe('useFetchInitialData', () => {
     // Mock query hooks to return successful states
     mockUseGetServicesQuery.mockReturnValue({ data: {}, isLoading: false });
     mockUseGetAllSeasonalUnitsQuery.mockReturnValue({ data: {}, isLoading: false });
-    mockUseUnitsWithState.mockReturnValue({ data: {}, isLoading: false });
+    mockUseGetUnitsQuery.mockReturnValue({ data: {}, isLoading: false });
   });
 
   describe('Query execution', () => {
@@ -131,22 +128,16 @@ describe('useFetchInitialData', () => {
 
       renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
 
-      expect(mockUseUnitsWithState).toHaveBeenCalledWith({
-        services: [191, 318, 365, 586], // skiing + hiking services, filtered by on-season
-        skip: false
-      });
+      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith({ services: [191, 318, 365, 586] }, { skip: false });
     });
 
-    it('should call useUnitsWithState with correct services for swimming', () => {
+    it('should call useGetUnitsQuery with correct services for swimming', () => {
       mockUseAppSearch.mockReturnValue({ sport: UnitFilters.SWIMMING });
       mockGetOnSeasonServices.mockReturnValue([730, 731, 365, 586]);
 
       renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
 
-      expect(mockUseUnitsWithState).toHaveBeenCalledWith({
-        services: [365, 586, 730, 731], // swimming + hiking services, sorted
-        skip: false
-      });
+      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith({ services: [365, 586, 730, 731] }, { skip: false });
     });
 
     it('should skip useGetUnitsQuery when no services are available', () => {
@@ -154,9 +145,7 @@ describe('useFetchInitialData', () => {
 
       renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
 
-      expect(mockUseUnitsWithState).toHaveBeenCalledWith({
-        skip: true
-      });
+      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith(undefined, { skip: true });
     });
   });
 
@@ -182,10 +171,7 @@ describe('useFetchInitialData', () => {
 
       renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
 
-      expect(mockUseUnitsWithState).toHaveBeenCalledWith({
-        services: [191, 318, 365, 586], // 999 filtered out
-        skip: false
-      });
+      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith({ services: [191, 318, 365, 586] }, { skip: false });
     });
 
     it('should sort services consistently for caching', () => {
@@ -198,10 +184,7 @@ describe('useFetchInitialData', () => {
 
       renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
 
-      expect(mockUseUnitsWithState).toHaveBeenCalledWith({
-        services: [191, 318, 365, 586], // Sorted
-        skip: false
-      });
+      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith({ services: [191, 318, 365, 586] }, { skip: false });
     });
   });
 
@@ -305,7 +288,7 @@ describe('useFetchInitialData', () => {
         renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
       }).not.toThrow();
 
-      expect(mockUseUnitsWithState).toHaveBeenCalledWith({ skip: true });
+      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith(undefined, { skip: true });
     });
 
     it('should handle when getOnSeasonServices returns empty array', () => {
@@ -320,7 +303,7 @@ describe('useFetchInitialData', () => {
         renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
       }).not.toThrow();
 
-      expect(mockUseUnitsWithState).toHaveBeenCalledWith({ skip: true });
+      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith(undefined, { skip: true });
     });
   });
 

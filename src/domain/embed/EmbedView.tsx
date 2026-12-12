@@ -9,7 +9,7 @@ import { CITIES, CityCode, EMBED_UNIT_SELECTED_MESSAGE } from "./embedConstants"
 import Loading from "../../common/components/Loading";
 import useLanguage from "../../common/hooks/useLanguage";
 import { DETAIL_ZOOM_IN, DEFAULT_ZOOM } from "../map/mapConstants";
-import { useGetUnitByIdQuery, useGetUnitsQuery } from "../unit/state/unitSlice";
+import { useGetUnitByIdQuery, useGetUnitsQuery } from "../unit/state/unitApi";
 import { Unit } from "../unit/types";
 import { SportServices } from "../unit/unitConstants";
 import { getOffSeasonSportFilters } from "../unit/unitHelpers";

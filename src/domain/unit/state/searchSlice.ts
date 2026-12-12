@@ -1,7 +1,6 @@
-import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { normalize, schema } from "normalizr";
 
-import { selectUnitById } from "./unitSlice";
 import { createDigitransitUrl } from "../../api/apiHelpers";
 import { apiSlice } from "../../api/apiSlice";
 import type { AppState } from "../../app/types";
@@ -242,18 +241,8 @@ export const selectIsActive = (state: AppState): boolean => state.search.isActiv
 export const selectIsFetching = (state: AppState): boolean =>
   state.search.isFetching;
 
-const selectUnitSuggestionIds = (state: AppState) => state.search.unitSuggestions;
-
-export const selectUnitSuggestions = createSelector(
-  [selectUnitSuggestionIds, (state: AppState) => state],
-  (unitSuggestions, state): Unit[] => {
-    return unitSuggestions.map((id) =>
-      selectUnitById(state, {
-        id,
-      }),
-    );
-  }
-);
+export const selectUnitSuggestionIDs = (state: AppState): string[] =>
+  state.search.unitSuggestions;
 
 export const selectUnitResultIDs = (state: AppState): string[] =>
   state.search.unitResults;

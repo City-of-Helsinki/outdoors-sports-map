@@ -1,6 +1,6 @@
 import { IconMap, IconMenuHamburger } from "hds-react";
 import { pick } from "lodash";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory, useLocation, useRouteMatch } from "react-router";
@@ -8,6 +8,7 @@ import { useHistory, useLocation, useRouteMatch } from "react-router";
 import useDoSearch from "../../../common/hooks/useDoSearch";
 import useLanguage from "../../../common/hooks/useLanguage";
 import routerPaths from "../../app/appRoutes";
+import { AppState } from "../../app/types";
 import useAppSearch from "../../app/useAppSearch";
 import addressIcon from "/assets/markers/unknown-satisfactory-off.png?url"; // NOSONAR
 import { setLocation, useLazyGetAddressQuery } from "../../map/state/mapSlice";
@@ -16,11 +17,10 @@ import { useSearchSuggestions } from "../hooks/useSearchSuggestions";
 import {
   useLazySearchUnitsQuery,
   clearSearch,
-  selectUnitSuggestions,
   selectAddresses,
   selectIsActive,
 } from "../state/searchSlice";
-import { selectIsSearchLoading, receiveUnits } from "../state/unitSlice";
+import { selectIsSearchLoading, selectUnitSuggestions } from "../state/unitSelectors";
 import { UNIT_BATCH_SIZE } from "../unitConstants";
 import { getAttr } from "../unitHelpers";
 
@@ -59,20 +59,15 @@ function UnitBrowserHeader({ onViewChange }: Props) {
   const { q, ...appSearch } = useAppSearch();
   const doSearch = useDoSearch();
   
-  const [triggerSearchUnits, searchUnitsResult] = useLazySearchUnitsQuery();
+  const [triggerSearchUnits] = useLazySearchUnitsQuery();
   const { searchSuggestions } = useSearchSuggestions();
-  const unitResults = useSelector(selectUnitSuggestions);
+  const unitResults = useSelector((state: AppState) =>
+    selectUnitSuggestions(state, appSearch.sport),
+  );
   const addressesResults = useSelector(selectAddresses);
   const disabled = useSelector(selectIsSearchLoading);
   const isActive = useSelector(selectIsActive);
   const [triggerGetAddress] = useLazyGetAddressQuery();
-
-  // Update units in store when search completes
-  useEffect(() => {
-    if (searchUnitsResult.data) {
-      dispatch(receiveUnits(searchUnitsResult.data));
-    }
-  }, [searchUnitsResult.data, dispatch]);
 
   // Memoize suggestions to avoid creating new arrays on every render
   const suggestions = useMemo(() => {

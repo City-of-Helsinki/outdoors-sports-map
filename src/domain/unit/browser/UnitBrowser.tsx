@@ -10,6 +10,7 @@ import Page from "../../../common/a11y/Page";
 import routerPaths from "../../app/appRoutes";
 import { selectIsLoading } from "../../app/state/appSelectors";
 import { Address, AppState } from "../../app/types";
+import useAppSearch from "../../app/useAppSearch";
 import { selectAddress } from "../../map/state/mapSlice";
 
 type Props = {
@@ -19,7 +20,10 @@ type Props = {
 
 function UnitBrowser({ onViewChange, leafletMap }: Props) {
   const { t } = useTranslation();
-  const isLoading = useSelector<AppState, boolean>(selectIsLoading);
+  const { sport } = useAppSearch();
+  const isLoading = useSelector<AppState, boolean>((state) =>
+    selectIsLoading(state, sport),
+  );
   const address = useSelector<AppState, Address | undefined | null>(
     selectAddress,
   );

@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { configureStore } from '@reduxjs/toolkit';
+import { defaultSerializeQueryArgs } from '@reduxjs/toolkit/query';
 import { expect } from 'vitest';
 
+import { apiSlice } from '../domain/api/apiSlice';
 import { initialSearchState } from '../domain/unit/state/searchSlice';
-import { unitApi, initialUnitState } from '../domain/unit/state/unitSlice';
-import unitReducer from '../domain/unit/state/unitSlice';
-import { NormalizedUnitSchema, Unit, UnitSearchState, UnitState } from '../domain/unit/types';
+import { getSportUnitsQueryArgs } from '../domain/unit/state/unitApi';
+import { NormalizedUnitSchema, SportFilter, Unit, UnitSearchState } from '../domain/unit/types';
 
 /**
  * Test assertion utilities for consistent testing patterns across the application
@@ -105,11 +106,6 @@ export const TEST_SERVICES = {
 };
 
 // Helper functions
-export const createInitialUnitState = (overrides = {}): UnitState => ({
-  ...initialUnitState,
-  ...overrides,
-});
-
 export const createInitialSearchState = (overrides = {}): UnitSearchState => ({
   ...initialSearchState,
   ...overrides,
@@ -117,10 +113,9 @@ export const createInitialSearchState = (overrides = {}): UnitSearchState => ({
 
 export const createApiTestStore = () => configureStore({
   reducer: {
-    [unitApi.reducerPath]: unitApi.reducer,
-    unit: unitReducer,
+    [apiSlice.reducerPath]: apiSlice.reducer,
   },
-  middleware: (gDM) => gDM().concat(unitApi.middleware),
+  middleware: (gDM) => gDM().concat(apiSlice.middleware),
 });
 
 export const createMockUnit = (id: number, overrides: Partial<Unit> = {}): Unit => ({
@@ -147,12 +142,39 @@ export const createBasicMockUnits = (): Unit[] => [
   }),
 ];
 
-// Helper for creating app state for selector tests
-export const createMockAppState = (unitOverrides = {}, searchOverrides = {}) => ({
-  unit: createInitialUnitState({
-    byId: {},
-    all: [],
-    ...unitOverrides,
-  }),
-  search: createInitialSearchState(searchOverrides),
-} as any);
+// App state (api part) where the unit queries have already been fulfilled
+export const createUnitQueriesState = ({
+  seasonalUnits,
+  sportUnits,
+}: {
+  seasonalUnits?: Unit[];
+  sportUnits?: { sport: SportFilter; units: Unit[] };
+}) => {
+  const fulfilled = (endpointName: string, originalArgs: unknown, units: Unit[]) => ({
+    status: 'fulfilled',
+    endpointName,
+    requestId: 'test-request-id',
+    originalArgs,
+    startedTimeStamp: 0,
+    fulfilledTimeStamp: 0,
+    data: createMockSchema(units),
+  });
+
+  const queries: Record<string, unknown> = {};
+
+  if (seasonalUnits) {
+    queries['getAllSeasonalUnits(undefined)'] = fulfilled('getAllSeasonalUnits', undefined, seasonalUnits);
+  }
+
+  if (sportUnits) {
+    const args = getSportUnitsQueryArgs(sportUnits.sport);
+    const key = defaultSerializeQueryArgs({
+      endpointName: 'getUnits',
+      queryArgs: args,
+      endpointDefinition: {} as never,
+    });
+    queries[key] = fulfilled('getUnits', args, sportUnits.units);
+  }
+
+  return createTestStoreState({ queries });
+};

@@ -4,10 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
 import useLanguage from "../../common/hooks/useLanguage";
+import { AppState } from "../app/types";
 import UnitIcon from "../unit/UnitIcon";
 import { StatusBar } from "../unit/UnitObservationStatus";
 import { useSearchSuggestions } from "../unit/hooks/useSearchSuggestions";
-import { selectUnitSuggestions } from "../unit/state/searchSlice";
+import { selectUnitSuggestions } from "../unit/state/unitSelectors";
 import { Unit } from "../unit/types";
 import { getAttr, getCondition, getUnitQuality } from "../unit/unitHelpers";
 
@@ -25,7 +26,9 @@ function VenueSearch({ onSelect }: Readonly<VenueSearchProps>) {
   const inputRowRef = useRef<HTMLDivElement>(null);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 0 });
   const { searchSuggestions } = useSearchSuggestions();
-  const unitSuggestions = useSelector(selectUnitSuggestions);
+  const unitSuggestions = useSelector((state: AppState) =>
+    selectUnitSuggestions(state),
+  );
 
   const validSuggestions = unitSuggestions.filter((u): u is Unit => !!u);
 

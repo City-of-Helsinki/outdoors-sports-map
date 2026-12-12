@@ -28,6 +28,7 @@ import FavoriteButton from "../../../common/components/FavoriteButton";
 import useLanguage from "../../../common/hooks/useLanguage";
 import { UnitDetailsParams } from "../../app/appRoutes";
 import { AppState } from "../../app/types";
+import useAppSearch from "../../app/useAppSearch";
 import getServiceName from "../../service/serviceHelpers";
 import { selectServicesObject, Service } from "../../service/state/serviceSlice";
 import UnitIcon from "../UnitIcon";
@@ -35,7 +36,8 @@ import UnitObservationStatus, {
   StatusUpdated,
   StatusUpdatedAgo,
 } from "../UnitObservationStatus";
-import { selectUnitById, useGetUnitByIdQuery } from "../state/unitSlice";
+import { useGetUnitByIdQuery } from "../state/unitApi";
+import { selectUnitById } from "../state/unitSelectors";
 import { Observation, Translatable, Unit } from "../types";
 import { UnitConnectionTags, WATER_QUALITY_MAX_AGE_MS } from "../unitConstants";
 import {
@@ -760,6 +762,7 @@ function UnitDetails({
   const { pathname } = useLocation();
   const { unitId } = useParams<UnitDetailsParams>();
   const services = useSelector(selectServicesObject);
+  const { sport } = useAppSearch();
   
   // Use the new unit by ID query instead of getting from existing state
   const { 
@@ -776,9 +779,7 @@ function UnitDetails({
   
   // Fallback to existing state if unit not found via API (for backwards compatibility)
   const fallbackUnit = useSelector<AppState, Unit | undefined>((state) =>
-    selectUnitById(state, {
-      id: unitId,
-    }),
+    selectUnitById(state, unitId, sport),
   );
   
   // Start with list unit for immediate display, upgrade to API unit for enhanced data (3D geometry, etc.)

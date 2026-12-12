@@ -23,8 +23,8 @@ vi.mock("react-router-dom", async (importOriginal) => {
   return { ...actual, useLocation: mockUseLocation };
 });
 
-vi.mock("../../unit/state/unitSlice", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../unit/state/unitSlice")>();
+vi.mock("../../unit/state/unitApi", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../unit/state/unitApi")>();
   return {
     ...actual,
     useGetUnitByIdQuery: mockUseGetUnitByIdQuery,

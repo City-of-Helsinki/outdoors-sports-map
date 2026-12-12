@@ -1,92 +1,85 @@
-import { vi } from 'vitest';
-import { selectIsLoading } from '../appSelectors';
-import type { AppState } from '../../appConstants';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Mock the service slice selectors
+import { selectIsLoading } from '../appSelectors';
+import type { AppState } from '../../types';
+
 vi.mock('../../../service/state/serviceSlice', () => ({
   selectIsFetchingService: vi.fn(),
   selectServicesState: vi.fn(),
 }));
 
+vi.mock('../../../unit/state/unitSelectors', () => ({
+  selectHasUnits: vi.fn(),
+  selectIsFetchingSportUnits: vi.fn(),
+}));
+
 import { selectIsFetchingService, selectServicesState } from '../../../service/state/serviceSlice';
+import { selectHasUnits, selectIsFetchingSportUnits } from '../../../unit/state/unitSelectors';
 
-const mockSelectIsFetchingService = selectIsFetchingService as any;
-const mockSelectServicesState = selectServicesState as any;
+const state = {} as AppState;
+const sport = 'ski';
 
-describe('appSelectors', () => {
-  describe('selectIsLoading', () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
-    });
+const givenState = ({
+  unitsFetching,
+  hasUnits,
+  servicesFetching,
+  hasServices,
+}: {
+  unitsFetching: boolean;
+  hasUnits: boolean;
+  servicesFetching: boolean;
+  hasServices: boolean;
+}) => {
+  vi.mocked(selectIsFetchingSportUnits).mockReturnValue(unitsFetching);
+  vi.mocked(selectHasUnits).mockReturnValue(hasUnits);
+  vi.mocked(selectIsFetchingService).mockReturnValue(servicesFetching);
+  vi.mocked(selectServicesState).mockReturnValue({
+    byId: {},
+    all: hasServices ? ['service1'] : [],
+  });
+};
 
-    const createMockState = (overrides: Partial<AppState> = {}): AppState => ({
-      unit: {
-        isFetching: false,
-        all: {},
-        ...overrides.unit,
-      },
-      api: {},
-      ...overrides,
-    } as AppState);
+describe('selectIsLoading', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-    it('should return true when units are fetching and unit.all is empty', () => {
-      const state = createMockState({
-        unit: { isFetching: true, all: {} },
-      });
+  it('is true when units are fetching and no units are available', () => {
+    givenState({ unitsFetching: true, hasUnits: false, servicesFetching: false, hasServices: true });
 
-      mockSelectIsFetchingService.mockReturnValue(false);
-      mockSelectServicesState.mockReturnValue({ byId: { service1: {} }, all: ['service1'] });
+    expect(selectIsLoading(state, sport)).toBe(true);
+  });
 
-      const result = selectIsLoading(state);
-      expect(result).toBe(true);
-    });
+  it('is true when services are fetching and no services are available', () => {
+    givenState({ unitsFetching: false, hasUnits: true, servicesFetching: true, hasServices: false });
 
-    it('should return true when services are fetching and service.all is empty', () => {
-      const state = createMockState({
-        unit: { isFetching: false, all: { unit1: {} } },
-      });
+    expect(selectIsLoading(state, sport)).toBe(true);
+  });
 
-      mockSelectIsFetchingService.mockReturnValue(true);
-      mockSelectServicesState.mockReturnValue({ byId: {}, all: [] });
+  it('is false when units are fetching but units are already available', () => {
+    givenState({ unitsFetching: true, hasUnits: true, servicesFetching: false, hasServices: false });
 
-      const result = selectIsLoading(state);
-      expect(result).toBe(true);
-    });
+    expect(selectIsLoading(state, sport)).toBe(false);
+  });
 
-    it('should return false when units are fetching but unit.all has data', () => {
-      const state = createMockState({
-        unit: { isFetching: true, all: { unit1: { id: 1 } } },
-      });
+  it('is false when services are fetching but services are already available', () => {
+    givenState({ unitsFetching: false, hasUnits: false, servicesFetching: true, hasServices: true });
 
-      mockSelectIsFetchingService.mockReturnValue(false);
-      mockSelectServicesState.mockReturnValue({ byId: {}, all: [] });
+    expect(selectIsLoading(state, sport)).toBe(false);
+  });
 
-      const result = selectIsLoading(state);
-      expect(result).toBe(false);
-    });
+  it('is false when nothing is fetching', () => {
+    givenState({ unitsFetching: false, hasUnits: false, servicesFetching: false, hasServices: false });
 
-    it('should return false when services are fetching but service.all has data', () => {
-      const state = createMockState({
-        unit: { isFetching: false, all: {} },
-      });
+    expect(selectIsLoading(state, sport)).toBe(false);
+  });
 
-      mockSelectIsFetchingService.mockReturnValue(true);
-      mockSelectServicesState.mockReturnValue({ byId: { service1: {} }, all: ['service1'] });
+  it('asks for the units of the given sport', () => {
+    givenState({ unitsFetching: true, hasUnits: false, servicesFetching: false, hasServices: false });
 
-      const result = selectIsLoading(state);
-      expect(result).toBe(false);
-    });
+    selectIsLoading(state, sport);
 
-    it('should return false when nothing is fetching', () => {
-      const state = createMockState({
-        unit: { isFetching: false, all: {} },
-      });
-
-      mockSelectIsFetchingService.mockReturnValue(false);
-      mockSelectServicesState.mockReturnValue({ byId: {}, all: [] });
-
-      const result = selectIsLoading(state);
-      expect(result).toBe(false);
-    });
+    expect(selectIsFetchingSportUnits).toHaveBeenCalledWith(state, sport);
+    expect(selectHasUnits).toHaveBeenCalledWith(state, sport);
   });
 });
