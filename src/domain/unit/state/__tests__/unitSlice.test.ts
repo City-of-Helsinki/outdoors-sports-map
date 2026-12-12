@@ -907,6 +907,21 @@ describe('unitSlice', () => {
         expectVisibleUnits(result, [1, 2]);
       });
 
+      it('should fall back to regular sport IDs when seasonal lists are missing from state', () => {
+        const state = createMockUnitState({ ski: ['1', '2'] });
+        delete (state.unit as Partial<typeof state.unit>).seasonalSki;
+        delete (state.unit as Partial<typeof state.unit>).seasonalById;
+
+        const result = selectVisibleUnits(
+          state,
+          UnitFilters.SKIING,
+          UnitFilters.STATUS_ALL,
+          '',
+        );
+
+        expectVisibleUnits(result, [1, 2]);
+      });
+
       it('should resolve seasonal hiking units alongside regular selected-sport units', () => {
         const state = createMockUnitState({
           ski: ['1'],
