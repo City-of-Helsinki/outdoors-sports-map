@@ -290,28 +290,17 @@ describe('unitApi', () => {
         expect(request.url).toContain('service=191%2C730'); // URL encoded comma
       });
 
-      it('should use getOnSeasonServices when services is empty array', async () => {
+      it.each([
+        ['an empty array', []],
+        ['undefined', undefined],
+      ])('should use the on-season services when services is %s', async (_name, services) => {
         const mockResponse = { results: mockUnits };
         mockFetch.mockResolvedValueOnce(createMockResponse(mockResponse));
 
         const store = createApiTestStore();
-        await store.dispatch(unitApi.endpoints.getUnits.initiate({ services: [] }));
+        await store.dispatch(unitApi.endpoints.getUnits.initiate({ services }));
 
         const [request] = mockFetch.mock.calls[0];
-        // Should use on-season services since empty array was provided
-        expect(request.url).toContain('service=');
-        expect(request.url).not.toContain('service=%2C'); // Should not be just commas
-      });
-
-      it('should use getOnSeasonServices when services is undefined', async () => {
-        const mockResponse = { results: mockUnits };
-        mockFetch.mockResolvedValueOnce(createMockResponse(mockResponse));
-
-        const store = createApiTestStore();
-        await store.dispatch(unitApi.endpoints.getUnits.initiate({ services: undefined }));
-
-        const [request] = mockFetch.mock.calls[0];
-        // Should use on-season services since undefined was provided
         expect(request.url).toContain('service=');
         expect(request.url).not.toContain('service=%2C'); // Should not be just commas
       });
@@ -440,6 +429,15 @@ describe('unitApi', () => {
       expect(args?.services).toEqual([...(args?.services ?? [])].sort((a, b) => a - b));
       expect(args?.services).toEqual(expect.arrayContaining([191, 318, 586]));
       expect(args?.services).not.toContain(TEST_SERVICES.SWIMMING);
+    });
+
+    it('adds the supporting services to the services of any sport', () => {
+      vi.setSystemTime(new Date('2024-01-15T12:00:00Z'));
+
+      const args = getSportUnitsQueryArgs(UnitFilters.ICE_SKATING);
+
+      expect(args?.services).toEqual(expect.arrayContaining([406, 235, 586, 734]));
+      expect(args?.services).not.toContain(191);
     });
 
     it('leaves out the services of a sport that is out of season', () => {

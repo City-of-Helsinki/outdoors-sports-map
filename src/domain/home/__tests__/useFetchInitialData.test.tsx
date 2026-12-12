@@ -149,45 +149,6 @@ describe('useFetchInitialData', () => {
     });
   });
 
-  describe('Service filtering and memoization', () => {
-    it('should combine sport services with hiking services', () => {
-      mockUseAppSearch.mockReturnValue({ sport: UnitFilters.SKIING });
-
-      renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
-
-      // Should call getServicesForSport for both skiing and hiking
-      expect(mockGetServicesForSport).toHaveBeenCalledWith(UnitFilters.SKIING);
-      expect(mockGetServicesForSport).toHaveBeenCalledWith(UnitFilters.HIKING);
-    });
-
-    it('should filter services by on-season services', () => {
-      mockUseAppSearch.mockReturnValue({ sport: UnitFilters.SKIING });
-      mockGetServicesForSport.mockImplementation((sport) => {
-        if (sport === UnitFilters.SKIING) return [191, 318];
-        if (sport === UnitFilters.HIKING) return [365, 586, 999]; // 999 not in on-season
-        return [];
-      });
-      mockGetOnSeasonServices.mockReturnValue([191, 318, 365, 586]); // 999 excluded
-
-      renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
-
-      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith({ services: [191, 318, 365, 586] }, { skip: false });
-    });
-
-    it('should sort services consistently for caching', () => {
-      mockUseAppSearch.mockReturnValue({ sport: UnitFilters.SKIING });
-      mockGetServicesForSport.mockImplementation((sport) => {
-        if (sport === UnitFilters.SKIING) return [318, 191]; // Unsorted
-        if (sport === UnitFilters.HIKING) return [586, 365]; // Unsorted
-        return [];
-      });
-
-      renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
-
-      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith({ services: [191, 318, 365, 586] }, { skip: false });
-    });
-  });
-
   describe('Search trigger behavior', () => {
     it('should trigger search on first render when search is open with query', async () => {
       mockUseSearch.mockReturnValue({ q: 'swimming pool', city: 'Helsinki' });
@@ -276,58 +237,6 @@ describe('useFetchInitialData', () => {
 
       // Should have made new calls to getServicesForSport
       expect(mockGetServicesForSport).toHaveBeenCalledWith(UnitFilters.SWIMMING);
-    });
-  });
-
-  describe('Error handling', () => {
-    it('should handle empty service arrays gracefully', () => {
-      mockGetServicesForSport.mockReturnValue([]);
-      mockGetOnSeasonServices.mockReturnValue([]);
-
-      expect(() => {
-        renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
-      }).not.toThrow();
-
-      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith(undefined, { skip: true });
-    });
-
-    it('should handle when getOnSeasonServices returns empty array', () => {
-      mockGetServicesForSport.mockImplementation((sport) => {
-        if (sport === UnitFilters.SKIING) return [191, 318];
-        if (sport === UnitFilters.HIKING) return [365, 586];
-        return [];
-      });
-      mockGetOnSeasonServices.mockReturnValue([]); // No on-season services
-
-      expect(() => {
-        renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
-      }).not.toThrow();
-
-      expect(mockUseGetUnitsQuery).toHaveBeenCalledWith(undefined, { skip: true });
-    });
-  });
-
-  describe('Different sport types', () => {
-    const testCases = [
-      { sport: UnitFilters.SKIING, expectedServices: [191, 318] },
-      { sport: UnitFilters.SWIMMING, expectedServices: [730, 731, 426] },
-      { sport: UnitFilters.ICE_SKATING, expectedServices: [] },
-    ];
-
-    testCases.forEach(({ sport, expectedServices }) => {
-      it(`should handle ${sport} sport correctly`, () => {
-        mockUseAppSearch.mockReturnValue({ sport });
-        mockGetServicesForSport.mockImplementation((sportType) => {
-          if (sportType === sport) return expectedServices;
-          if (sportType === UnitFilters.HIKING) return [365, 586];
-          return [];
-        });
-
-        renderHook(() => useFetchInitialData(), { wrapper: createWrapper() });
-
-        expect(mockGetServicesForSport).toHaveBeenCalledWith(sport);
-        expect(mockGetServicesForSport).toHaveBeenCalledWith(UnitFilters.HIKING);
-      });
     });
   });
 });

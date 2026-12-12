@@ -9,8 +9,10 @@ import {
   getSportSpecificationFilters,
   handleUnitConditionUpdates,
   getObservationTime,
+  getNoneHikingUnit,
+  getFilteredUnitsBySportSpecification,
 } from "../unitHelpers";
-import { UnitFilters, DEFAULT_STATUS_FILTER, SportFilters, SkiingFilters, UnitQualityConst } from "../unitConstants";
+import { UnitFilters, DEFAULT_STATUS_FILTER, SportFilters, SkiingFilters, UnitQualityConst, UnitConnectionTags } from "../unitConstants";
 import { UnitServices } from "../../service/serviceConstants";
 import { createMockUnit } from "../../../tests/testUtils";
 import { subDays } from "date-fns";
@@ -420,6 +422,103 @@ describe("sledding automatic condition updates", () => {
       expect(result[1].observations).toHaveLength(1);
       expect(result[1].observations?.[0].quality).toBe(UnitQualityConst.GOOD);
       expect(result[1].observations?.[0]?.property).toBe("sledding_condition");
+    });
+  });
+});
+
+describe("sub-filter helpers", () => {
+  const unitWith = (id: number, services: number[], overrides: Partial<Unit> = {}) =>
+    createMockUnit(id, { services, connections: [], extra: {}, ...overrides });
+
+  const freestyleSkiTrack = unitWith(1, [UnitServices.SKI_TRACK], {
+    extra: { "lipas.skiTrackFreestyle": 1 },
+  });
+  const traditionalSkiTrack = unitWith(2, [UnitServices.SKI_TRACK], {
+    extra: { "lipas.skiTrackTraditional": 1 },
+  });
+  const dogSkijoringTrack = unitWith(3, [UnitServices.SKI_TRACK], {
+    connections: [
+      { section_type: "unit", name: { fi: "Koiralatu" }, tags: [UnitConnectionTags.DOG_SKIJORING_TRACK] },
+    ] as unknown as Unit["connections"],
+  });
+  const plainSkiTrack = unitWith(4, [UnitServices.SKI_TRACK]);
+  const leanTo = unitWith(5, [UnitServices.LEAN_TO]);
+  const cookingFacility = unitWith(6, [UnitServices.COOKING_FACILITY]);
+  const campsite = unitWith(7, [UnitServices.CAMPING]);
+  const informationPoint = unitWith(8, [UnitServices.INFORMATION_POINT]);
+  const skiLodge = unitWith(9, [UnitServices.SKI_LODGE]);
+
+  const units = [
+    freestyleSkiTrack, traditionalSkiTrack, dogSkijoringTrack, plainSkiTrack,
+    leanTo, cookingFacility, campsite, informationPoint, skiLodge,
+  ];
+  const byId = Object.fromEntries(units.map((unit) => [unit.id, unit]));
+  const allIds = units.map((unit) => String(unit.id));
+
+  describe("getNoneHikingUnit", () => {
+    it("leaves out the units that have a supporting service", () => {
+      expect(getNoneHikingUnit(allIds, { byId })).toEqual(["1", "2", "3", "4", "8"]);
+    });
+
+    it("only considers the given units", () => {
+      expect(getNoneHikingUnit(["1", "5", "4"], { byId })).toEqual(["1", "4"]);
+    });
+
+    it("returns nothing for IDs that are not known", () => {
+      expect(getNoneHikingUnit(["99"], { byId })).toEqual([]);
+    });
+  });
+
+  describe("getFilteredUnitsBySportSpecification", () => {
+    it.each([
+      [UnitFilters.SKIING_FREESTYLE, ["1"]],
+      [UnitFilters.SKIING_TRADITIONAL, ["2"]],
+      [UnitFilters.SKIING_DOG_SKIJORING_TRACK, ["3"]],
+      [UnitFilters.LEAN_TO, ["5"]],
+      [UnitFilters.COOKING_FACILITY, ["6"]],
+      [UnitFilters.CAMPING, ["7"]],
+      [UnitFilters.INFORMATION_POINT, ["8"]],
+      [UnitFilters.SKI_LODGE, ["9"]],
+    ])("keeps the units matching %s", (filter, expectedIds) => {
+      expect(getFilteredUnitsBySportSpecification(allIds, { byId }, filter)).toEqual(expectedIds);
+    });
+
+    it("keeps the units matching any of several filters", () => {
+      const result = getFilteredUnitsBySportSpecification(
+        allIds,
+        { byId },
+        `${UnitFilters.CAMPING},${UnitFilters.SKIING_FREESTYLE}`,
+      );
+
+      expect(result.sort()).toEqual(["1", "7"]);
+    });
+
+    it("lists the matches filter by filter and without duplicates", () => {
+      const both = unitWith(10, [UnitServices.SKI_TRACK], {
+        extra: { "lipas.skiTrackFreestyle": 1, "lipas.skiTrackTraditional": 1 },
+      });
+      const result = getFilteredUnitsBySportSpecification(
+        ["10", "2", "1"],
+        { byId: { ...byId, 10: both } },
+        `${UnitFilters.SKIING_TRADITIONAL},${UnitFilters.SKIING_FREESTYLE}`,
+      );
+
+      // Freestyle matches come before traditional ones, whatever the order in the specification
+      expect(result).toEqual(["1", "10", "2"]);
+    });
+
+    it("only considers the given units", () => {
+      expect(
+        getFilteredUnitsBySportSpecification(["1", "2"], { byId }, UnitFilters.SKIING_TRADITIONAL),
+      ).toEqual(["2"]);
+    });
+
+    it("returns the given units when the specification is empty", () => {
+      expect(getFilteredUnitsBySportSpecification(allIds, { byId }, "")).toBe(allIds);
+    });
+
+    it("keeps nothing for a specification without a known filter", () => {
+      expect(getFilteredUnitsBySportSpecification(allIds, { byId }, "unknown")).toEqual([]);
     });
   });
 });
