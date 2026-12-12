@@ -1,6 +1,5 @@
 import { RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { useSelector } from "react-redux";
 import { Route } from "react-router-dom";
 
 import UnitBrowserFilterSection from "./UnitBrowserFilterSection";
@@ -9,9 +8,9 @@ import UnitBrowserResultList from "./resultList/UnitBrowserResultList";
 import Page from "../../../common/a11y/Page";
 import routerPaths from "../../app/appRoutes";
 import { selectIsLoading } from "../../app/state/appSelectors";
-import { Address, AppState } from "../../app/types";
 import useAppSearch from "../../app/useAppSearch";
 import { selectAddress } from "../../map/state/mapSlice";
+import { useAppSelector } from "../../store/hooks";
 
 type Props = {
   leafletMap?: RefObject<L.Map | null>;
@@ -21,10 +20,10 @@ type Props = {
 function UnitBrowser({ onViewChange, leafletMap }: Props) {
   const { t } = useTranslation();
   const { sport } = useAppSearch();
-  const isLoading = useSelector<AppState, boolean>((state) =>
+  const isLoading = useAppSelector((state) =>
     selectIsLoading(state, sport),
   );
-  const address = useSelector<AppState, Address | undefined | null>(
+  const address = useAppSelector(
     selectAddress,
   );
 

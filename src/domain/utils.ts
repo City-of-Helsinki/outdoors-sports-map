@@ -1,8 +1,4 @@
-import { APP_NAME } from "./app/appConstants";
 import { QueryValue } from "./app/types";
-
-export const normalizeActionName = (name: string): string =>
-  `${APP_NAME || ""}/${name}`;
 
 export const arrayifyQueryValue = (queryValue: QueryValue): Array<string> => {
   // Handle undefined

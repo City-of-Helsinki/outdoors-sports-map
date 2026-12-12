@@ -1,10 +1,9 @@
 import { IconCrossCircle } from "hds-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSelector } from "react-redux";
 
 import useLanguage from "../../common/hooks/useLanguage";
-import { AppState } from "../app/types";
+import { useAppSelector } from "../store/hooks";
 import UnitIcon from "../unit/UnitIcon";
 import { StatusBar } from "../unit/UnitObservationStatus";
 import { useSearchSuggestions } from "../unit/hooks/useSearchSuggestions";
@@ -26,7 +25,7 @@ function VenueSearch({ onSelect }: Readonly<VenueSearchProps>) {
   const inputRowRef = useRef<HTMLDivElement>(null);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 0 });
   const { searchSuggestions } = useSearchSuggestions();
-  const unitSuggestions = useSelector((state: AppState) =>
+  const unitSuggestions = useAppSelector((state) =>
     selectUnitSuggestions(state),
   );
 

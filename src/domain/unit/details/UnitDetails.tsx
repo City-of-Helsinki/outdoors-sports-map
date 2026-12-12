@@ -11,7 +11,6 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
-import { useSelector } from "react-redux";
 import { useLocation, useParams } from "react-router";
 import breaks from "remark-breaks";
 
@@ -27,10 +26,10 @@ import {
 import FavoriteButton from "../../../common/components/FavoriteButton";
 import useLanguage from "../../../common/hooks/useLanguage";
 import { UnitDetailsParams } from "../../app/appRoutes";
-import { AppState } from "../../app/types";
 import useAppSearch from "../../app/useAppSearch";
 import getServiceName from "../../service/serviceHelpers";
 import { selectServicesObject, Service } from "../../service/state/serviceSlice";
+import { useAppSelector } from "../../store/hooks";
 import UnitIcon from "../UnitIcon";
 import UnitObservationStatus, {
   StatusUpdated,
@@ -761,7 +760,7 @@ function UnitDetails({
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { unitId } = useParams<UnitDetailsParams>();
-  const services = useSelector(selectServicesObject);
+  const services = useAppSelector(selectServicesObject);
   const { sport } = useAppSearch();
   
   // Use the new unit by ID query instead of getting from existing state
@@ -778,7 +777,7 @@ function UnitDetails({
   });
   
   // Fallback to existing state if unit not found via API (for backwards compatibility)
-  const fallbackUnit = useSelector<AppState, Unit | undefined>((state) =>
+  const fallbackUnit = useAppSelector((state) =>
     selectUnitById(state, unitId, sport),
   );
   
