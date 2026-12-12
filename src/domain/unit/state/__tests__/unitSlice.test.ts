@@ -12,11 +12,11 @@ import unitReducer, {
   selectIsMapLoading,
   unitApi,
 } from '../unitSlice';
-import { UnitConnectionTags, UnitFilters } from '../../unitConstants';
+import { UnitConnectionTags, UnitFilters, UnitFilterValues } from '../../unitConstants';
 import { UnitServices } from '../../../service/serviceConstants';
 import { handleUnitConditionUpdates } from '../../unitHelpers';
 import { AppState } from '../../../app/types';
-import { NormalizedUnitSchema } from '../../types';
+import { NormalizedUnitSchema, SportFilter, Unit } from '../../types';
 import {
   TEST_COORDINATES,
   TEST_SERVICES,
@@ -800,264 +800,210 @@ describe('unitSlice', () => {
     });
 
     describe('selectVisibleUnits', () => {
-      // Pre-defined mock units to reduce repetition
-      const mockUnitsById = Object.fromEntries(
-        Array.from({ length: 25 }, (_, i) => [
-          String(i + 1),
-          createMockUnit(i + 1, { 
-            name: createTranslatableString(`Unit ${i + 1}`), 
-            services: [100 + i + 1],
-            connections: [],
-          })
-        ])
-      );
+      // Units are named after what they are, and the app state is built by
+      // loading them with the same actions the app uses.
+      const unitOfType = (
+        id: number,
+        service: number,
+        overrides: Partial<Unit> = {},
+      ) => createMockUnit(id, { services: [service], connections: [], ...overrides });
 
-      const createMockUnitState = (units: Record<string, string[]>, searchOverrides = {}) => ({
-        unit: {
-          ...createInitialUnitState({ byId: mockUnitsById }),
-          ...units,
-        },
-        search: createInitialSearchState(searchOverrides),
-      }) as unknown as AppState;
+      const skiTrack = (id: number) => unitOfType(id, UnitServices.SKI_TRACK);
+      const dogSkijoringTrack = (id: number) =>
+        unitOfType(id, UnitServices.SKI_TRACK, {
+          connections: [{
+            section_type: 'unit',
+            name: createTranslatableString('Dog skijoring'),
+            www: createTranslatableString(''),
+            tags: [UnitConnectionTags.DOG_SKIJORING_TRACK],
+          }],
+        });
+      const swimmingPlace = (id: number) => unitOfType(id, UnitServices.SWIMMING_PLACE);
+      const iceSwimmingPlace = (id: number) => unitOfType(id, UnitServices.ICE_SWIMMING_PLACE);
+      const campsite = (id: number) => unitOfType(id, UnitServices.CAMPING);
+      const leanTo = (id: number) => unitOfType(id, UnitServices.LEAN_TO);
+      const cookingFacility = (id: number) => unitOfType(id, UnitServices.COOKING_FACILITY);
 
-      const expectVisibleUnits = (result: any[], expectedIds: number[]) => {
-        expect(result).toHaveLength(expectedIds.length);
-        expect(result.map(unit => unit.id)).toEqual(expectedIds);
+      const inGoodCondition = (unit: Unit): Unit => ({
+        ...unit,
+        observations: [{
+          property: 'kunto',
+          value: 'hyvä',
+          quality: 'good',
+          primary: true,
+          time: '2024-01-01T10:00:00Z',
+        }] as unknown as Unit['observations'],
+      });
+
+      const appWith = ({
+        units = [],
+        seasonalUnits = [],
+        search = {},
+      }: { units?: Unit[]; seasonalUnits?: Unit[]; search?: object } = {}) => {
+        const loadedUnits = unitReducer(undefined, receiveUnits(createMockSchema(units)));
+        return {
+          unit: unitReducer(loadedUnits, receiveSeasonalUnits(createMockSchema(seasonalUnits))),
+          search: createInitialSearchState(search),
+        } as unknown as AppState;
       };
 
-      const createDogSkijoringConnection = () => ({
-        section_type: 'unit',
-        name: createTranslatableString('Dog skijoring'),
-        www: createTranslatableString(''),
-        tags: [UnitConnectionTags.DOG_SKIJORING_TRACK],
-      });
+      // Order is not part of the behavior, so IDs are compared sorted
+      const visibleIds = (
+        state: AppState,
+        sport: SportFilter,
+        { status = UnitFilters.STATUS_ALL, filters = [] }: { status?: UnitFilterValues; filters?: string[] } = {},
+      ) =>
+        selectVisibleUnits(state, sport, status, filters.join(','))
+          .map((unit) => Number(unit.id))
+          .sort((a, b) => a - b);
 
-      it('should return hiking units combined with selected sport when hasHikingSportSpecification is true', () => {
-        const state = createMockUnitState({ ski: ['1', '2'], hike: ['3', '4', '5'] });
-        state.unit.byId = {
-          ...state.unit.byId,
-          '3': createMockUnit(3, { services: [UnitServices.CAMPING], connections: [] }),
-          '4': createMockUnit(4, { services: [UnitServices.COOKING_FACILITY], connections: [] }),
-          '5': createMockUnit(5, { services: [UnitServices.LEAN_TO], connections: [] }),
-        };
-        const result = selectVisibleUnits(state, UnitFilters.SKIING, UnitFilters.STATUS_ALL, UnitFilters.CAMPING);
-        expectVisibleUnits(result, [1, 2, 3]);
-      });
+      describe('sport and sub-filters', () => {
+        it('shows only units of the selected sport', () => {
+          const state = appWith({ units: [skiTrack(1), skiTrack(2), swimmingPlace(3)] });
 
-      it('should return only selected sport units when hasHikingSportSpecification is false', () => {
-        const state = createMockUnitState({ ski: ['1', '2'], hike: ['3', '4', '5'] });
-        const result = selectVisibleUnits(state, UnitFilters.SKIING, UnitFilters.STATUS_ALL, '');
-        expectVisibleUnits(result, [1, 2]);
-      });
-
-      it('should return only selected sport units when sportSpecification is empty', () => {
-        const state = createMockUnitState({ swim: ['10', '11'], hike: ['12', '13'] });
-        const result = selectVisibleUnits(state, UnitFilters.SWIMMING, UnitFilters.STATUS_ALL, '');
-        expectVisibleUnits(result, [10, 11]);
-      });
-
-      it('should handle multiple hiking filters in sportSpecification', () => {
-        const state = createMockUnitState({ iceswim: ['20', '21'], hike: ['22', '23', '24'] });
-        state.unit.byId = {
-          ...state.unit.byId,
-          '22': createMockUnit(22, { services: [UnitServices.LEAN_TO], connections: [] }),
-          '23': createMockUnit(23, { services: [UnitServices.LEAN_TO], connections: [] }),
-          '24': createMockUnit(24, { services: [UnitServices.COOKING_FACILITY], connections: [] }),
-        };
-        const sportSpecification = `${UnitFilters.LEAN_TO},${UnitFilters.COOKING_FACILITY}`;
-        const result = selectVisibleUnits(state, UnitFilters.ICE_SWIMMING, UnitFilters.STATUS_ALL, sportSpecification);
-        expectVisibleUnits(result, [20, 21, 22, 23, 24]);
-      });
-
-      it('should prefer seasonal sport IDs when available', () => {
-        const state = createMockUnitState({
-          ski: ['1', '2'],
-          seasonalSki: ['20'],
-        });
-        state.unit.seasonalById = {
-          '20': createMockUnit(20, {
-            name: createTranslatableString('Seasonal Unit 20'),
-          }),
-        };
-
-        const result = selectVisibleUnits(
-          state,
-          UnitFilters.SKIING,
-          UnitFilters.STATUS_ALL,
-          '',
-        );
-
-        expectVisibleUnits(result, [20]);
-        expect(result[0]).toBe(state.unit.seasonalById['20']);
-      });
-
-      it('should fall back to regular sport IDs when seasonal IDs are empty', () => {
-        const state = createMockUnitState({
-          ski: ['1', '2'],
-          seasonalSki: [],
+          expect(visibleIds(state, UnitFilters.SKIING)).toEqual([1, 2]);
         });
 
-        const result = selectVisibleUnits(
-          state,
-          UnitFilters.SKIING,
-          UnitFilters.STATUS_ALL,
-          '',
-        );
+        it('adds matching hiking units when a hiking filter is selected', () => {
+          const state = appWith({
+            units: [skiTrack(1), skiTrack(2), campsite(3), cookingFacility(4), leanTo(5)],
+          });
 
-        expectVisibleUnits(result, [1, 2]);
-      });
-
-      it('should fall back to regular sport IDs when seasonal lists are missing from state', () => {
-        const state = createMockUnitState({ ski: ['1', '2'] });
-        delete (state.unit as Partial<typeof state.unit>).seasonalSki;
-        delete (state.unit as Partial<typeof state.unit>).seasonalById;
-
-        const result = selectVisibleUnits(
-          state,
-          UnitFilters.SKIING,
-          UnitFilters.STATUS_ALL,
-          '',
-        );
-
-        expectVisibleUnits(result, [1, 2]);
-      });
-
-      it('should resolve seasonal hiking units alongside regular selected-sport units', () => {
-        const state = createMockUnitState({
-          ski: ['1'],
-          seasonalHike: ['20'],
+          expect(
+            visibleIds(state, UnitFilters.SKIING, { filters: [UnitFilters.CAMPING] }),
+          ).toEqual([1, 2, 3]);
         });
-        const skiUnit = createMockUnit(1, {
-          services: [TEST_SERVICES.SKIING],
-          connections: [],
+
+        it('adds units matching any of several selected hiking filters', () => {
+          const state = appWith({
+            units: [
+              iceSwimmingPlace(20), iceSwimmingPlace(21),
+              leanTo(22), leanTo(23), cookingFacility(24), campsite(25),
+            ],
+          });
+
+          expect(
+            visibleIds(state, UnitFilters.ICE_SWIMMING, {
+              filters: [UnitFilters.LEAN_TO, UnitFilters.COOKING_FACILITY],
+            }),
+          ).toEqual([20, 21, 22, 23, 24]);
         });
-        const seasonalCampingUnit = createMockUnit(20, {
-          services: [UnitServices.CAMPING],
-          connections: [],
+
+        it('narrows ski tracks by a skiing filter', () => {
+          const state = appWith({ units: [dogSkijoringTrack(1), skiTrack(2), skiTrack(3)] });
+
+          expect(
+            visibleIds(state, UnitFilters.SKIING, {
+              filters: [UnitFilters.SKIING_DOG_SKIJORING_TRACK],
+            }),
+          ).toEqual([1]);
         });
-        state.unit.byId = { '1': skiUnit };
-        state.unit.seasonalById = { '20': seasonalCampingUnit };
 
-        const result = selectVisibleUnits(
-          state,
-          UnitFilters.SKIING,
-          UnitFilters.STATUS_ALL,
-          UnitFilters.CAMPING,
-        );
+        it('combines a skiing filter with a hiking filter', () => {
+          const state = appWith({
+            units: [dogSkijoringTrack(1), skiTrack(2), campsite(3), cookingFacility(4)],
+          });
 
-        expectVisibleUnits(result, [1, 20]);
-        expect(result[1]).toBe(seasonalCampingUnit);
-      });
-
-      it('should combine hiking and skiing-specific filters', () => {
-        const state = createMockUnitState({
-          ski: ['1', '2'],
-          hike: ['3', '4'],
+          expect(
+            visibleIds(state, UnitFilters.SKIING, {
+              filters: [UnitFilters.CAMPING, UnitFilters.SKIING_DOG_SKIJORING_TRACK],
+            }),
+          ).toEqual([1, 3]);
         });
-        state.unit.byId = {
-          ...state.unit.byId,
-          '1': createMockUnit(1, {
-            services: [TEST_SERVICES.SKIING],
-            connections: [createDogSkijoringConnection()],
-          }),
-          '2': createMockUnit(2, {
-            services: [TEST_SERVICES.SKIING],
-            connections: [],
-          }),
-          '3': createMockUnit(3, {
-            services: [UnitServices.CAMPING],
-            connections: [],
-          }),
-          '4': createMockUnit(4, {
-            services: [UnitServices.COOKING_FACILITY],
-            connections: [],
-          }),
-        };
-
-        const result = selectVisibleUnits(
-          state,
-          UnitFilters.SKIING,
-          UnitFilters.STATUS_ALL,
-          `${UnitFilters.CAMPING},${UnitFilters.SKIING_DOG_SKIJORING_TRACK}`,
-        );
-
-        expectVisibleUnits(result, [1, 3]);
       });
 
-      it('should filter by STATUS_OK when status is STATUS_OK', () => {
-        const state = createMockUnitState({ swim: ['10', '11', '12'], status_ok: ['10', '12'] });
-        const result = selectVisibleUnits(state, UnitFilters.SWIMMING, UnitFilters.STATUS_OK, '');
-        expectVisibleUnits(result, [10, 12]);
-      });
+      describe('condition', () => {
+        const swimmingPlaces = () => [
+          inGoodCondition(swimmingPlace(10)),
+          swimmingPlace(11),
+          inGoodCondition(swimmingPlace(12)),
+        ];
 
-      it('should not filter by status when status is STATUS_ALL', () => {
-        const state = createMockUnitState({ swim: ['10', '11', '12'], status_ok: ['10', '12'] });
-        const result = selectVisibleUnits(state, UnitFilters.SWIMMING, UnitFilters.STATUS_ALL, '');
-        expectVisibleUnits(result, [10, 11, 12]);
-      });
+        it('shows only units in good condition when "status ok" is selected', () => {
+          const state = appWith({ units: swimmingPlaces() });
 
-      it('should prioritize seasonal status_ok over regular status_ok in selector', () => {
-        // Test the getDataForSport logic that prioritizes seasonal over regular status_ok data
-        // Need to create seasonal units in seasonalById for this test to work
-        const seasonalUnitsById = {
-          '20': createMockUnit(20, { name: createTranslatableString('Seasonal Unit 20'), services: [105] }),
-          '21': createMockUnit(21, { name: createTranslatableString('Seasonal Unit 21'), services: [105] }),
-          '22': createMockUnit(22, { name: createTranslatableString('Seasonal Unit 22'), services: [105] }),
-        };
-        
-        const state = createMockUnitState({ 
-          swim: ['10', '11', '12'], 
-          seasonalSwim: ['20', '21', '22'],
-          status_ok: ['10', '12'], 
-          seasonalStatusOk: ['20', '22']
+          expect(
+            visibleIds(state, UnitFilters.SWIMMING, { status: UnitFilters.STATUS_OK }),
+          ).toEqual([10, 12]);
         });
-        
-        // Manually add seasonal units to seasonalById
-        state.unit.seasonalById = seasonalUnitsById;
-        
-        // When both regular and seasonal status_ok exist, selector should use seasonal
-        const result = selectVisibleUnits(state, UnitFilters.SWIMMING, UnitFilters.STATUS_OK, '');
-        expectVisibleUnits(result, [20, 22]);
-        expect(result[0]).toBe(seasonalUnitsById['20']);
-        expect(result[1]).toBe(seasonalUnitsById['22']);
-      });
 
-      it('should fall back to regular status_ok when seasonal is empty', () => {
-        // Test fallback when seasonal data is empty
-        const state = createMockUnitState({ 
-          swim: ['10', '11', '12'], 
-          status_ok: ['10', '12'], 
-          seasonalStatusOk: [] // Empty seasonal data
+        it('shows units in any condition when "all" is selected', () => {
+          const state = appWith({ units: swimmingPlaces() });
+
+          expect(visibleIds(state, UnitFilters.SWIMMING)).toEqual([10, 11, 12]);
         });
-        
-        const result = selectVisibleUnits(state, UnitFilters.SWIMMING, UnitFilters.STATUS_OK, '');
-        expectVisibleUnits(result, [10, 12]); // Should fall back to regular status_ok
       });
 
-      it('should apply sport specification filtering for non-hiking specifications', () => {
-        const state = createMockUnitState({ ski: ['1', '2', '3'], hike: ['4', '5'] });
-        state.unit.byId = {
-          ...state.unit.byId,
-          '1': createMockUnit(1, {
-            connections: [createDogSkijoringConnection()],
-          }),
-        };
-        const result = selectVisibleUnits(
-          state,
-          UnitFilters.SKIING,
-          UnitFilters.STATUS_ALL,
-          UnitFilters.SKIING_DOG_SKIJORING_TRACK,
-        );
-        expectVisibleUnits(result, [1]);
+      describe('seasonal data', () => {
+        it('uses regular units when no seasonal data is loaded', () => {
+          const state = appWith({ units: [skiTrack(1), skiTrack(2)] });
+
+          expect(visibleIds(state, UnitFilters.SKIING)).toEqual([1, 2]);
+        });
+
+        it('prefers seasonal units over regular ones when seasonal data is loaded', () => {
+          const state = appWith({
+            units: [skiTrack(1), skiTrack(2)],
+            seasonalUnits: [skiTrack(20)],
+          });
+
+          const [unit] = selectVisibleUnits(state, UnitFilters.SKIING, UnitFilters.STATUS_ALL, '');
+
+          expect(visibleIds(state, UnitFilters.SKIING)).toEqual([20]);
+          expect(unit).toBe(state.unit.seasonalById['20']);
+        });
+
+        it('shows seasonal hiking units next to regular units of the selected sport', () => {
+          const state = appWith({
+            units: [skiTrack(1)],
+            seasonalUnits: [campsite(20)],
+          });
+
+          const result = selectVisibleUnits(
+            state,
+            UnitFilters.SKIING,
+            UnitFilters.STATUS_ALL,
+            UnitFilters.CAMPING,
+          );
+
+          expect(result.map((unit) => Number(unit.id))).toEqual([1, 20]);
+          expect(result[1]).toBe(state.unit.seasonalById['20']);
+        });
+
+        it('uses seasonal condition data when it is loaded', () => {
+          const state = appWith({
+            units: [inGoodCondition(swimmingPlace(10)), swimmingPlace(11)],
+            seasonalUnits: [
+              swimmingPlace(20),
+              inGoodCondition(swimmingPlace(21)),
+            ],
+          });
+
+          expect(
+            visibleIds(state, UnitFilters.SWIMMING, { status: UnitFilters.STATUS_OK }),
+          ).toEqual([21]);
+        });
+
+        it('copes with saved state that has no seasonal data at all', () => {
+          const loaded = appWith({ units: [skiTrack(1), skiTrack(2)] });
+          const unit: Partial<typeof loaded.unit> = { ...loaded.unit };
+          delete unit.seasonalSki;
+          delete unit.seasonalById;
+          const state = { ...loaded, unit } as unknown as AppState;
+
+          expect(visibleIds(state, UnitFilters.SKIING)).toEqual([1, 2]);
+        });
       });
 
-      it('should filter by search results when search is active', () => {
-        const state = createMockUnitState(
-          { swim: ['10', '11', '12', '13'], hike: ['14', '15'] },
-          { isActive: true, unitResults: ['10', '12'] }
-        );
-        const result = selectVisibleUnits(state, UnitFilters.SWIMMING, UnitFilters.STATUS_ALL, '');
-        expectVisibleUnits(result, [10, 12]);
+      describe('search', () => {
+        it('limits results to the search matches when a search is active', () => {
+          const state = appWith({
+            units: [swimmingPlace(10), swimmingPlace(11), swimmingPlace(12), swimmingPlace(13)],
+            search: { isActive: true, unitResults: ['10', '12'] },
+          });
+
+          expect(visibleIds(state, UnitFilters.SWIMMING)).toEqual([10, 12]);
+        });
       });
     });
 
