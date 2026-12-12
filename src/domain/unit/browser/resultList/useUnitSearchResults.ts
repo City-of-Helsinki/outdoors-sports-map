@@ -7,7 +7,7 @@ import { AppState } from "../../../app/types";
 import useAppSearch from "../../../app/useAppSearch";
 import { selectLocation } from "../../../map/state/mapSlice";
 import { selectIsFetching } from "../../state/searchSlice";
-import { selectVisibleUnits } from "../../state/unitSlice";
+import { selectVisibleUnits } from "../../state/unitSelectors";
 import { Unit } from "../../types";
 import { SortKeys } from "../../unitConstants";
 import {
@@ -65,7 +65,9 @@ function useUnitSearchResults({ leafletMap }: Options) {
   const units = useSelector<AppState, Unit[]>((state) =>
     selectVisibleUnits(state, sport, status, sportSpecification),
   );
-  const isLoading = useSelector<AppState, boolean>(selectIsLoading);
+  const isLoading = useSelector<AppState, boolean>((state) =>
+    selectIsLoading(state, sport),
+  );
   const isSearching = useSelector<AppState, boolean>(selectIsFetching);
   const position = useSelector<AppState, LatLngTuple>(selectLocation);
 

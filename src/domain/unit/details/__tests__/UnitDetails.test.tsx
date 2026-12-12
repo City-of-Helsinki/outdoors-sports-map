@@ -2,9 +2,9 @@ import { subDays, subHours, subMinutes } from "date-fns";
 import userEvent from "@testing-library/user-event";
 
 import { render, screen, within } from "../../../testingLibraryUtils";
-import { createInitialUnitState } from "../../../../tests/testUtils";
+import { createUnitQueriesState } from "../../../../tests/testUtils";
 import UnitDetails from "../UnitDetails";
-import { useGetUnitByIdQuery } from "../../state/unitSlice";
+import { useGetUnitByIdQuery } from "../../state/unitApi";
 
 vi.mock("react-router", async () => {
   const actual = await vi.importActual<typeof import("react-router-dom")>(
@@ -18,8 +18,8 @@ vi.mock("react-router", async () => {
 });
 
 // Mock the new RTK Query hook
-vi.mock("../../state/unitSlice", async () => {
-  const actual = await vi.importActual<typeof import("../../state/unitSlice")>("../../state/unitSlice");
+vi.mock("../../state/unitApi", async () => {
+  const actual = await vi.importActual<typeof import("../../state/unitApi")>("../../state/unitApi");
   return {
     ...actual,
     useGetUnitByIdQuery: vi.fn(),
@@ -337,18 +337,13 @@ const renderComponent = (props?: any, modifiedUnit?: any) => {
     error: null,
   });
 
-  return render(<UnitDetails {...defaultProps} {...props} />, undefined, {
-    unit: {
-      ...createInitialUnitState(),
-      byId: {
-        "40142": {
-          ...unit,
-          ...modifiedUnit,
-        },
-      },
-      all: ["40142"],
-    } as any,
-  });
+  return render(
+    <UnitDetails {...defaultProps} {...props} />,
+    undefined,
+    createUnitQueriesState({
+      seasonalUnits: [{ ...unit, ...modifiedUnit } as any],
+    }) as any,
+  );
 };
 
 describe("<UnitDetails />", () => {
@@ -944,9 +939,7 @@ describe("error handling", () => {
     });
 
     // Render with no unit data in Redux state
-    render(<UnitDetails {...defaultProps} />, undefined, {
-      unit: createInitialUnitState() // No unit data
-    });
+    render(<UnitDetails {...defaultProps} />, undefined, createUnitQueriesState({ seasonalUnits: [] }) as any); // No unit data
 
     expect(screen.getAllByText("Pahoittelut, kohdetta ei löytynyt :(")).toHaveLength(2);
     // Should have the error message in both header and body
@@ -962,9 +955,7 @@ describe("error handling", () => {
       error: { message: 'Unit not found' }
     });
 
-    render(<UnitDetails {...defaultProps} />, undefined, {
-      unit: createInitialUnitState()
-    });
+    render(<UnitDetails {...defaultProps} />, undefined, createUnitQueriesState({ seasonalUnits: [] }) as any);
 
     // Should not show error when still loading
     expect(screen.queryByText("Pahoittelut, kohdetta ei löytynyt :(")).not.toBeInTheDocument();
@@ -980,15 +971,11 @@ describe("error handling", () => {
     });
 
     // Render with fallback unit in Redux state
-    render(<UnitDetails {...defaultProps} />, undefined, {
-      unit: {
-        ...createInitialUnitState(),
-        byId: {
-          "40142": unit, // Fallback unit exists
-        },
-        all: ["40142"],
-      }
-    });
+    render(
+      <UnitDetails {...defaultProps} />,
+      undefined,
+      createUnitQueriesState({ seasonalUnits: [unit as any] }) as any, // Fallback unit exists
+    );
 
     // Should not show error when fallback unit exists
     expect(screen.queryByText("Pahoittelut, kohdetta ei löytynyt :(")).not.toBeInTheDocument();

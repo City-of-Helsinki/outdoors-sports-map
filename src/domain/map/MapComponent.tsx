@@ -9,7 +9,8 @@ import * as PathUtils from "../../common/utils/pathUtils";
 import routerPaths from "../app/appRoutes";
 import { AppState, AppSearchLocationState } from "../app/types";
 import useAppSearch from "../app/useAppSearch";
-import { selectVisibleUnits, selectUnitById, selectIsMapLoading, useGetUnitByIdQuery } from "../unit/state/unitSlice";
+import { useGetUnitByIdQuery } from "../unit/state/unitApi";
+import { selectVisibleUnits, selectUnitById, selectIsMapLoading } from "../unit/state/unitSelectors";
 import { Unit } from "../unit/types";
 import { handleSingleUnitConditionUpdate } from "../unit/unitHelpers";
 
@@ -35,13 +36,13 @@ function MapComponent({ onCenterMapToUnit, leafletElementRef }: Props) {
     selectVisibleUnits(state, appSearch.sport, appSearch.status, appSearch.sportSpecification)
   );
   
-  const isMapLoading = useSelector(selectIsMapLoading);
+  const isMapLoading = useSelector<AppState, boolean>((state) =>
+    selectIsMapLoading(state, appSearch.sport),
+  );
   
   // Get the basic unit from the regular units array
-  const basicSelectedUnit = useSelector<AppState, Unit>((state) =>
-    selectUnitById(state, {
-      id: unitDetailsMatch?.params?.unitId,
-    })
+  const basicSelectedUnit = useSelector<AppState, Unit | undefined>((state) =>
+    selectUnitById(state, unitDetailsMatch?.params?.unitId, appSearch.sport),
   );
   
   // Get detailed unit data with 3D geometry if we have a unit selected

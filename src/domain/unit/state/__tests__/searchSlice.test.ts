@@ -6,7 +6,6 @@ import searchReducer, {
   setAddressSuggestions,
   selectIsActive,
   selectIsFetching,
-  selectUnitSuggestions,
   selectUnitResultIDs,
   selectAddresses,
   searchApi,
@@ -19,17 +18,9 @@ const mockFetch = vi.fn();
 globalThis.fetch = mockFetch;
 
 // Mock dependencies
-vi.mock('../unitSlice', () => ({
-  selectUnitById: vi.fn(),
-}));
-
 vi.mock('../../../service/serviceHelpers', () => ({
   getOnSeasonServices: vi.fn(() => [123, 456, 789]),
 }));
-
-import { selectUnitById } from '../unitSlice';
-
-const mockSelectUnitById = selectUnitById as any;
 
 describe('searchSlice', () => {
   beforeEach(() => {
@@ -261,12 +252,6 @@ describe('searchSlice', () => {
         addressSuggestions: [],
         ...searchOverrides,
       },
-      unit: {
-        byId: {
-          '1': { id: 1, name: { fi: 'Unit 1' } },
-          '2': { id: 2, name: { fi: 'Unit 2' } },
-        },
-      },
     }) as AppState;
 
     describe('selectIsActive', () => {
@@ -290,46 +275,6 @@ describe('searchSlice', () => {
       it('should return false when not fetching', () => {
         const state = createMockState({ isFetching: false });
         expect(selectIsFetching(state)).toBe(false);
-      });
-    });
-
-    describe('selectUnitSuggestions', () => {
-      beforeEach(() => {
-        mockSelectUnitById.mockImplementation((state: AppState, { id }: { id: string }) => 
-          state.unit.byId[id] || null
-        );
-      });
-
-      it('should return unit suggestions with full unit data', () => {
-        const state = createMockState({ 
-          unitSuggestions: ['1', '2'] 
-        });
-
-        const result = selectUnitSuggestions(state);
-
-        expect(result).toHaveLength(2);
-        expect(result[0]).toEqual({ id: 1, name: { fi: 'Unit 1' } });
-        expect(result[1]).toEqual({ id: 2, name: { fi: 'Unit 2' } });
-      });
-
-      it('should handle empty suggestions', () => {
-        const state = createMockState({ unitSuggestions: [] });
-
-        const result = selectUnitSuggestions(state);
-
-        expect(result).toEqual([]);
-      });
-
-      it('should filter out null units', () => {
-        const state = createMockState({ 
-          unitSuggestions: ['1', '999'] // '999' doesn't exist in byId
-        });
-
-        const result = selectUnitSuggestions(state);
-
-        expect(result).toHaveLength(2);
-        expect(result[0]).toEqual({ id: 1, name: { fi: 'Unit 1' } });
-        expect(result[1]).toBeNull(); // selectUnitById returns null for non-existent units
       });
     });
 

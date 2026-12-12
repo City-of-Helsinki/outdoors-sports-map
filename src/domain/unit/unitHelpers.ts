@@ -36,7 +36,6 @@ import {
   UnitQualityConst,
 } from "./unitConstants";
 import { DEFAULT_LANG } from "../app/appConstants";
-import { AppState } from "../app/types";
 import i18n from "../i18n/i18n";
 import {
   IceSkatingServices,
@@ -413,7 +412,7 @@ export const getOnSeasonSportServices = () => {
 
 export const getNoneHikingUnit = (
   visibleUnits: string[],
-  stateUnits: AppState["unit"],
+  stateUnits: { byId: Record<string, Unit> },
 ): string[] => {
   // Create array from all the unit objects.
   const visibleUnitObjects: Unit[] = Object.assign(
@@ -435,7 +434,7 @@ export const getNoneHikingUnit = (
 
 export const getFilteredUnitsBySportSpecification = (
   visibleUnits: string[],
-  stateUnits: AppState["unit"],
+  stateUnits: { byId: Record<string, Unit> },
   sportSpecification: string,
 ): string[] => {
   // If nothing to filter

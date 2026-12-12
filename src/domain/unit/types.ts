@@ -86,30 +86,6 @@ export type Season = {
   hikeFilters: HikingFilter[];
 };
 
-export type UnitState = {
-  isFetching: boolean;
-  byId: Record<string, Unit>;
-  // Filtered arrays of ids
-  all: Array<string>;
-  iceskate: Array<string>;
-  ski: Array<string>;
-  swim: Array<string>;
-  iceswim: Array<string>;
-  sledding: Array<string>;
-  hike: Array<string>;
-  status_ok: Array<string>;
-  // Seasonal fallback data
-  seasonalById: Record<string, Unit>;
-  seasonalAll: Array<string>;
-  seasonalIceskate: Array<string>;
-  seasonalSki: Array<string>;
-  seasonalSwim: Array<string>;
-  seasonalIceswim: Array<string>;
-  seasonalSledding: Array<string>;
-  seasonalHike: Array<string>;
-  seasonalStatusOk: Array<string>;
-};
-
 export type UnitSearchState = {
   isFetching: boolean;
   isActive: boolean;

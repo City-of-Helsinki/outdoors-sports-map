@@ -64,10 +64,12 @@ vi.mock('../state/mapSlice', () => ({
   setLocation: mockSetLocation,
   useLazyGetAddressQuery: () => [mockTriggerGetAddress, {}],
 }));
-vi.mock('../../unit/state/unitSlice', () => ({
+vi.mock('../../unit/state/unitSelectors', () => ({
   selectVisibleUnits: () => [],
   selectUnitById: () => undefined,
   selectIsMapLoading: () => false,
+}));
+vi.mock('../../unit/state/unitApi', () => ({
   useGetUnitByIdQuery: mockUseGetUnitByIdQuery,
 }));
 

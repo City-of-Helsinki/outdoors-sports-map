@@ -1,5 +1,6 @@
 import userEvent from "@testing-library/user-event";
 
+import { createUnitQueriesState } from "../../../../../tests/testUtils";
 import { render, screen } from "../../../../testingLibraryUtils";
 import * as unitHelpers from "../../../unitHelpers";
 import UnitBrowserResultList from "../UnitBrowserResultList";
@@ -104,6 +105,11 @@ const units = {
   },
 };
 
+const unitState = (byId: Record<string, unknown>) =>
+  createUnitQueriesState({
+    sportUnits: { sport: "ski", units: Object.values(byId) as any },
+  });
+
 const defaultProps = {
   position: [1, 1],
   maxUnitCount: 0,
@@ -115,16 +121,7 @@ const renderComponent = (props?: any, customState?: any) =>
     <UnitBrowserResultList {...defaultProps} {...props} />,
     undefined,
     customState || {
-      unit: {
-        byId: units,
-        isFetching: false,
-        fetchError: null,
-        all: Object.keys(units),
-        iceskate: Object.keys(units),
-        ski: Object.keys(units),
-        swim: Object.keys(units),
-        status_ok: [],
-      } as any,
+      ...unitState(units),
     },
   );
 
@@ -210,16 +207,7 @@ describe("<UnitBrowserResultList />", () => {
       renderComponent(
         {},
         {
-          unit: {
-            byId: {},
-            isFetching: false,
-            fetchError: null,
-            all: [],
-            iceskate: [],
-            ski: [],
-            swim: [],
-            status_ok: [],
-          } as any,
+          ...unitState({}),
         },
       );
 
@@ -281,16 +269,7 @@ describe("<UnitBrowserResultList />", () => {
       renderComponent(
         {},
         {
-          unit: {
-            byId: { "53916": units["53916"] },
-            isFetching: false,
-            fetchError: null,
-            all: ["53916"],
-            iceskate: ["53916"],
-            ski: ["53916"],
-            swim: ["53916"],
-            status_ok: [],
-          } as any,
+          ...unitState({ "53916": units["53916"] }),
         },
       );
       expect(await screen.findByRole("status")).toHaveTextContent(
@@ -302,16 +281,7 @@ describe("<UnitBrowserResultList />", () => {
       renderComponent(
         {},
         {
-          unit: {
-            byId: {},
-            isFetching: false,
-            fetchError: null,
-            all: [],
-            iceskate: [],
-            ski: [],
-            swim: [],
-            status_ok: [],
-          } as any,
+          ...unitState({}),
         },
       );
       await screen.findByText("Ei hakutuloksia");
@@ -322,16 +292,7 @@ describe("<UnitBrowserResultList />", () => {
       renderComponent(
         {},
         {
-          unit: {
-            byId: units,
-            isFetching: false,
-            fetchError: null,
-            all: Object.keys(units),
-            iceskate: Object.keys(units),
-            ski: Object.keys(units),
-            swim: Object.keys(units),
-            status_ok: [],
-          } as any,
+          ...unitState(units),
           search: {
             isFetching: true,
             isActive: true,
