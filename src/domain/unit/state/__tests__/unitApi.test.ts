@@ -55,7 +55,7 @@ describe('unitApi', () => {
   });
 
   describe('fetchAllPaginatedResults', () => {
-    it('should fetch all pages and normalize combined results', async () => {
+    it('should follow the next links one by one when the page count is unknown', async () => {
       const firstPageUnits = [
         createMockUnit(1, { services: [TEST_SERVICES.SKIING] }),
       ];
@@ -131,6 +131,98 @@ describe('unitApi', () => {
       expect(baseQuery).toHaveBeenCalledTimes(1);
       expect(result.data?.result).toEqual(['10']);
       expect(result.data?.entities.unit?.['10']).toMatchObject({ id: 10 });
+    });
+
+    describe('with a known number of pages', () => {
+      type PagedQueryOptions = {
+        pageSize: number;
+        total: number;
+        // Pages answer in reverse order when set, to prove the order is kept
+        slowEarlyPages?: boolean;
+        failOnPage?: number;
+      };
+
+      const createPagedQuery = ({ pageSize, total, slowEarlyPages, failOnPage }: PagedQueryOptions) => {
+        let inFlight = 0;
+        const tracker = { maxInFlight: 0 };
+        const baseQuery = vi.fn(async ({ params }: { params: Record<string, number> }) => {
+          const page = params.page ?? 1;
+          inFlight += 1;
+          tracker.maxInFlight = Math.max(tracker.maxInFlight, inFlight);
+          await new Promise((resolve) => setTimeout(resolve, slowEarlyPages ? (10 - page) * 2 : 1));
+          inFlight -= 1;
+
+          if (page === failOnPage) {
+            return { error: { status: 500, data: `page ${page} failed` } };
+          }
+
+          const firstId = (page - 1) * pageSize + 1;
+          const lastId = Math.min(page * pageSize, total);
+          const results = Array.from({ length: lastId - firstId + 1 }, (_, index) =>
+            createMockUnit(firstId + index),
+          );
+
+          return {
+            data: {
+              count: total,
+              results,
+              next: lastId < total ? `unit/?page=${page + 1}` : null,
+            },
+          };
+        });
+
+        return { baseQuery, tracker };
+      };
+
+      const params = { service: '191', page_size: 100 };
+
+      it('requests the other pages in parallel by page number and keeps their order', async () => {
+        const { baseQuery } = createPagedQuery({ pageSize: 2, total: 7, slowEarlyPages: true });
+
+        const result = await fetchAllPaginatedResults(baseQuery, 'unit/', params);
+
+        expect(result.data?.result).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+        expect(baseQuery).toHaveBeenCalledTimes(4);
+        expect(baseQuery).toHaveBeenCalledWith({ url: 'unit/', params: { ...params, page: 3 } });
+        expect(baseQuery.mock.calls.every(([request]) => typeof request === 'object')).toBe(true);
+      });
+
+      it('uses the real page size of the first page, not the requested one', async () => {
+        const { baseQuery } = createPagedQuery({ pageSize: 3, total: 10 });
+
+        const result = await fetchAllPaginatedResults(baseQuery, 'unit/', { ...params, page_size: 1000 });
+
+        expect(baseQuery).toHaveBeenCalledTimes(4);
+        expect(result.data?.result).toHaveLength(10);
+      });
+
+      it('limits how many pages are requested at once', async () => {
+        const { baseQuery, tracker } = createPagedQuery({ pageSize: 1, total: 12 });
+
+        const result = await fetchAllPaginatedResults(baseQuery, 'unit/', params);
+
+        expect(result.data?.result).toHaveLength(12);
+        expect(tracker.maxInFlight).toBeLessThanOrEqual(4);
+        expect(tracker.maxInFlight).toBeGreaterThan(1);
+      });
+
+      it('returns the error of a failing page and stops requesting more pages', async () => {
+        const { baseQuery } = createPagedQuery({ pageSize: 1, total: 30, failOnPage: 2 });
+
+        const result = await fetchAllPaginatedResults(baseQuery, 'unit/', params);
+
+        expect(result).toEqual({ error: { status: 500, data: 'page 2 failed' } });
+        expect(baseQuery.mock.calls.length).toBeLessThan(30);
+      });
+
+      it('returns the error of the first page without requesting more', async () => {
+        const { baseQuery } = createPagedQuery({ pageSize: 2, total: 7, failOnPage: 1 });
+
+        const result = await fetchAllPaginatedResults(baseQuery, 'unit/', params);
+
+        expect(result.error).toBeDefined();
+        expect(baseQuery).toHaveBeenCalledTimes(1);
+      });
     });
   });
 
