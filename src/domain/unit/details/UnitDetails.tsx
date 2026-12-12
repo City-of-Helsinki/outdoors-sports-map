@@ -772,8 +772,6 @@ function UnitDetails({
     skip: !unitId,
     // Keep data fresh for 5 minutes
     refetchOnMountOrArgChange: 300,
-    // Show cached data while refetching
-    refetchOnFocus: true,
   });
   
   // Fallback to existing state if unit not found via API (for backwards compatibility)
