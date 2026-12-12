@@ -4,9 +4,9 @@ import { defaultSerializeQueryArgs } from '@reduxjs/toolkit/query';
 import { expect } from 'vitest';
 
 import { apiSlice } from '../domain/api/apiSlice';
-import { initialSearchState } from '../domain/unit/state/searchSlice';
+import { initialSearchState, SearchState } from '../domain/unit/state/searchSlice';
 import { getSportUnitsQueryArgs } from '../domain/unit/state/unitApi';
-import { NormalizedUnitSchema, SportFilter, Unit, UnitSearchState } from '../domain/unit/types';
+import { NormalizedUnitSchema, SportFilter, Unit } from '../domain/unit/types';
 
 /**
  * Test assertion utilities for consistent testing patterns across the application
@@ -106,7 +106,7 @@ export const TEST_SERVICES = {
 };
 
 // Helper functions
-export const createInitialSearchState = (overrides = {}): UnitSearchState => ({
+export const createInitialSearchState = (overrides = {}): SearchState => ({
   ...initialSearchState,
   ...overrides,
 });

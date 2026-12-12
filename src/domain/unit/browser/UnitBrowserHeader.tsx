@@ -2,17 +2,16 @@ import { IconMap, IconMenuHamburger } from "hds-react";
 import { pick } from "lodash";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useDispatch, useSelector } from "react-redux";
 import { useHistory, useLocation, useRouteMatch } from "react-router";
 
 import useDoSearch from "../../../common/hooks/useDoSearch";
 import useLanguage from "../../../common/hooks/useLanguage";
 import routerPaths from "../../app/appRoutes";
-import { AppState } from "../../app/types";
 import useAppSearch from "../../app/useAppSearch";
 import addressIcon from "/assets/markers/unknown-satisfactory-off.png?url"; // NOSONAR
 import { setLocation, useLazyGetAddressQuery } from "../../map/state/mapSlice";
 import SearchContainer from "../../search/SearchContainer";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { useSearchSuggestions } from "../hooks/useSearchSuggestions";
 import {
   useLazySearchUnitsQuery,
@@ -52,7 +51,7 @@ type Props = {
 function UnitBrowserHeader({ onViewChange }: Props) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const { search: searchString } = useLocation();
   const searchMatch = useRouteMatch(routerPaths.unitBrowserSearch);
   const history = useHistory();
@@ -61,12 +60,12 @@ function UnitBrowserHeader({ onViewChange }: Props) {
   
   const [triggerSearchUnits] = useLazySearchUnitsQuery();
   const { searchSuggestions } = useSearchSuggestions();
-  const unitResults = useSelector((state: AppState) =>
+  const unitResults = useAppSelector((state) =>
     selectUnitSuggestions(state, appSearch.sport),
   );
-  const addressesResults = useSelector(selectAddresses);
-  const disabled = useSelector(selectIsSearchLoading);
-  const isActive = useSelector(selectIsActive);
+  const addressesResults = useAppSelector(selectAddresses);
+  const disabled = useAppSelector(selectIsSearchLoading);
+  const isActive = useAppSelector(selectIsActive);
   const [triggerGetAddress] = useLazyGetAddressQuery();
 
   // Memoize suggestions to avoid creating new arrays on every render

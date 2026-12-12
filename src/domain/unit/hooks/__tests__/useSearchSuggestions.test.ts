@@ -12,6 +12,7 @@ const mockQueryResult = {
 
 vi.mock('react-redux', () => ({
   useDispatch: () => mockDispatch,
+  useSelector: vi.fn(),
 }));
 
 vi.mock('../../state/searchSlice', () => ({

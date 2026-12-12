@@ -85,13 +85,3 @@ export type Season = {
   services: number[];
   hikeFilters: HikingFilter[];
 };
-
-export type UnitSearchState = {
-  isFetching: boolean;
-  isActive: boolean;
-  // Filtered arrays of unit ids
-  unitSuggestions: Array<string>;
-  unitResults: Array<string>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addressSuggestions: Array<Record<string, any>>; // TODO: Filtered arrays of streets / address search
-};

@@ -1,11 +1,10 @@
 import L, { LatLngTuple } from "leaflet";
 import { RefObject } from "react";
-import { useSelector } from "react-redux";
 
 import { selectIsLoading } from "../../../app/state/appSelectors";
-import { AppState } from "../../../app/types";
 import useAppSearch from "../../../app/useAppSearch";
 import { selectLocation } from "../../../map/state/mapSlice";
+import { useAppSelector } from "../../../store/hooks";
 import { selectIsFetching } from "../../state/searchSlice";
 import { selectVisibleUnits } from "../../state/unitSelectors";
 import { Unit } from "../../types";
@@ -62,14 +61,14 @@ function useUnitSearchResults({ leafletMap }: Options) {
   const { sport, status, sortKey, maxUnitCount, sportSpecification } =
     useAppSearch();
 
-  const units = useSelector<AppState, Unit[]>((state) =>
+  const units = useAppSelector((state) =>
     selectVisibleUnits(state, sport, status, sportSpecification),
   );
-  const isLoading = useSelector<AppState, boolean>((state) =>
+  const isLoading = useAppSelector((state) =>
     selectIsLoading(state, sport),
   );
-  const isSearching = useSelector<AppState, boolean>(selectIsFetching);
-  const position = useSelector<AppState, LatLngTuple>(selectLocation);
+  const isSearching = useAppSelector(selectIsFetching);
+  const position = useAppSelector(selectLocation);
 
   if (isLoading || isSearching) {
     return { totalUnits: units.length, results: null };

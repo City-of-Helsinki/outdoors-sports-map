@@ -180,7 +180,7 @@ export const { useSearchUnitsQuery, useLazySearchUnitsQuery, useSearchSuggestion
   searchApi;
 
 // Search state slice
-interface SearchState {
+export interface SearchState {
   isFetching: boolean;
   isActive: boolean;
   unitResults: string[];

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useDispatch } from 'react-redux';
 
+import { useAppDispatch } from "../../store/hooks";
 import { 
   useSearchSuggestionsQuery,
   setUnitSuggestions,
@@ -8,7 +8,7 @@ import {
 } from '../state/searchSlice';
 
 export function useSearchSuggestions() {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const [debouncedInput, setDebouncedInput] = useState('');
   const searchTimeoutRef = useRef<number | null>(null);
 

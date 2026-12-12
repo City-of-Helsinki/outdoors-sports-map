@@ -62,13 +62,11 @@ export const selectAddressByCoordinates = (state: AppState, lat: number, lon: nu
 };
 
 // Selector for address based on current location
-export const selectAddress = createSelector(
-  [selectLocation, (state: AppState) => state],
-  (location, state) => {
-    if (!location) return null;
-    const [lat, lon] = location;
-    return selectAddressByCoordinates(state, lat, lon);
-  }
-);
+export const selectAddress = (state: AppState) => {
+  const location = selectLocation(state);
+  if (!location) return null;
+  const [lat, lon] = location;
+  return selectAddressByCoordinates(state, lat, lon);
+};
 
 export default mapSlice.reducer;

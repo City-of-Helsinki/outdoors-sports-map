@@ -1,6 +1,10 @@
 import { schema } from "normalizr";
 
 import {
+  Unit,
+  Season,
+} from "./types";
+import {
   IceSkatingServices,
   SkiingServices,
   SwimmingServices,
@@ -10,11 +14,6 @@ import {
   YearRoundSupportingServices,
   SleddingServices,
 } from "../service/serviceConstants";
-import { normalizeActionName } from "../utils";
-import {
-  Unit,
-  Season,
-} from "./types";
 
 export const WATER_QUALITY_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 1 day in milliseconds
 
@@ -227,38 +226,8 @@ export const UnitAutomaticConditionChangeDays = {
   },
 };
 
-export const UnitActions = {
-  FETCH: normalizeActionName("unit/FETCH"),
-  RECEIVE: normalizeActionName("unit/RECEIVE"),
-  FETCH_ERROR: normalizeActionName("unit/FETCH_ERROR"),
-  SEARCH_CLEAR: normalizeActionName("unit/SEARCH_CLEAR"),
-  SEARCH_REQUEST: normalizeActionName("unit/SEARCH_REQUEST"),
-  SEARCH_RECEIVE: normalizeActionName("unit/SEARCH_RECEIVE"),
-  FETCH_SEARCH_SUGGESTIONS: normalizeActionName(
-    "unit/FETCH_SEARCH_SUGGESTIONS",
-  ),
-  RECEIVE_SEARCH_SUGGESTIONS: normalizeActionName(
-    "unit/RECEIVE_SEARCH_SUGGESTIONS",
-  ),
-};
-
 export const unitSchema = new schema.Entity<Unit>("unit", undefined, {
   idAttribute: (value) => value.id.toString(),
 });
-
-export const UnitSearchActions = {
-  CLEAR: normalizeActionName("unit/search/CLEAR"),
-  FETCH_UNITS: normalizeActionName("unit/search/FETCH_UNITS"),
-  RECEIVE_UNITS: normalizeActionName("unit/search/RECEIVE_UNITS"),
-  FETCH_UNIT_SUGGESTIONS: normalizeActionName(
-    "unit/search/FETCH_UNIT_SUGGESTIONS",
-  ),
-  RECEIVE_UNIT_SUGGESTIONS: normalizeActionName(
-    "unit/search/RECEIVE_UNIT_SUGGESTIONS",
-  ),
-  RECEIVE_ADDRESS_SUGGESTIONS: normalizeActionName(
-    "unit/search/RECEIVE_ADDRESS_SUGGESTIONS",
-  ),
-};
 
 export const MAX_SUGGESTION_COUNT = 5;

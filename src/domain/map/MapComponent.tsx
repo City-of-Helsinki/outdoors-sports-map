@@ -1,5 +1,4 @@
 import { RefObject, useCallback, useMemo } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import { useHistory, useLocation, useRouteMatch } from "react-router-dom";
 
 import MapView from "./MapView";
@@ -7,8 +6,9 @@ import { setLocation, useLazyGetAddressQuery, selectLocation } from "./state/map
 import useLanguage from "../../common/hooks/useLanguage";
 import * as PathUtils from "../../common/utils/pathUtils";
 import routerPaths from "../app/appRoutes";
-import { AppState, AppSearchLocationState } from "../app/types";
+import { AppSearchLocationState } from "../app/types";
 import useAppSearch from "../app/useAppSearch";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { useGetUnitByIdQuery } from "../unit/state/unitApi";
 import { selectVisibleUnits, selectUnitById, selectIsMapLoading } from "../unit/state/unitSelectors";
 import { Unit } from "../unit/types";
@@ -20,7 +20,7 @@ type Props = {
 };
 
 function MapComponent({ onCenterMapToUnit, leafletElementRef }: Props) {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const language = useLanguage();
   const history = useHistory();
   const {
@@ -32,16 +32,16 @@ function MapComponent({ onCenterMapToUnit, leafletElementRef }: Props) {
   const unitDetailsMatch = useRouteMatch<{ unitId: string }>(
     routerPaths.unitDetails
   );
-  const unitData = useSelector<AppState, Unit[]>((state) =>
+  const unitData = useAppSelector((state) =>
     selectVisibleUnits(state, appSearch.sport, appSearch.status, appSearch.sportSpecification)
   );
   
-  const isMapLoading = useSelector<AppState, boolean>((state) =>
+  const isMapLoading = useAppSelector((state) =>
     selectIsMapLoading(state, appSearch.sport),
   );
   
   // Get the basic unit from the regular units array
-  const basicSelectedUnit = useSelector<AppState, Unit | undefined>((state) =>
+  const basicSelectedUnit = useAppSelector((state) =>
     selectUnitById(state, unitDetailsMatch?.params?.unitId, appSearch.sport),
   );
   
@@ -73,7 +73,7 @@ function MapComponent({ onCenterMapToUnit, leafletElementRef }: Props) {
     return [];
   }, [unitData, selectedUnit]);
   
-  const position = useSelector(selectLocation);
+  const position = useAppSelector(selectLocation);
   const [triggerGetAddress] = useLazyGetAddressQuery();
 
   const handleSetLocation = useCallback(

@@ -1,13 +1,13 @@
 import get from "lodash/get";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
-import { useSelector } from "react-redux";
 import breaks from "remark-breaks";
 
 import OutboundLink from "../../common/a11y/OutboundLink";
 import useLanguage from "../../common/hooks/useLanguage";
 import getServiceName from "../service/serviceHelpers";
 import { selectServicesObject } from "../service/state/serviceSlice";
+import { useAppSelector } from "../store/hooks";
 import UnitIcon from "../unit/UnitIcon";
 import UnitObservationStatus, {
   StatusUpdated,
@@ -30,7 +30,7 @@ type Props = {
 function EmbedUnitPanel({ unit, onClose }: Readonly<Props>) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const services = useSelector(selectServicesObject);
+  const services = useAppSelector(selectServicesObject);
 
   const noticeObs = getObservation(unit, "notice");
   const tempObs = getObservation(unit, "temperature");
