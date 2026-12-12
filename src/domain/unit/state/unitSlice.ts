@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { union } from "lodash";
 import intersection from "lodash/intersection";
@@ -22,8 +21,6 @@ import {
 } from "../../service/serviceConstants";
 import { getOnSeasonServices } from "../../service/serviceHelpers";
 import {
-  HikingFilter,
-  SkiingFilter,
   SportFilter,
   NormalizedUnitSchema,
   Unit,
@@ -319,115 +316,132 @@ export const selectUnitById = (state: AppState, props: Record<string, any>) => {
   return seasonalUnit || state.unit.byId?.[props.id];
 };
 
+// Seasonal IDs are used when loaded; otherwise fall back to the regular ones.
+// Defaults guard against state (e.g. persisted) that lacks these lists.
+const preferSeasonalIds = (
+  seasonalIds: string[] = [],
+  specificIds: string[] = [],
+): string[] => (seasonalIds.length > 0 ? seasonalIds : specificIds);
+
+const getSportUnitIds = (
+  s: UnitState,
+): Record<SportFilter | typeof UnitFilters.STATUS_OK, string[]> => ({
+  [UnitFilters.ICE_SKATING]: preferSeasonalIds(s.seasonalIceskate, s.iceskate),
+  [UnitFilters.SKIING]: preferSeasonalIds(s.seasonalSki, s.ski),
+  [UnitFilters.SWIMMING]: preferSeasonalIds(s.seasonalSwim, s.swim),
+  [UnitFilters.ICE_SWIMMING]: preferSeasonalIds(s.seasonalIceswim, s.iceswim),
+  [UnitFilters.SLEDDING]: preferSeasonalIds(s.seasonalSledding, s.sledding),
+  [UnitFilters.HIKING]: preferSeasonalIds(s.seasonalHike, s.hike),
+  [UnitFilters.STATUS_OK]: preferSeasonalIds(s.seasonalStatusOk, s.status_ok),
+});
+
+const includesAnyFilter = (
+  sportSpecification: string,
+  filters: readonly string[],
+) => sportSpecification.split(",").some((filter) => filters.includes(filter));
+
+// Narrows IDs by the selected sub-filters (e.g. "traditional,cooking").
+// Without a hiking sub-filter, only units matching the selected filters stay.
+// With one, the list also contains hiking units: those must match a selected
+// filter, while the sport's own units stay (narrowed only by skiing filters).
+const applySportSpecification = (
+  visibleUnitIds: string[],
+  unitState: UnitState,
+  sportSpecification: string,
+): string[] => {
+  if (!sportSpecification) {
+    return visibleUnitIds;
+  }
+
+  const specificationMatchedIds = getFilteredUnitsBySportSpecification(
+    visibleUnitIds,
+    unitState,
+    sportSpecification,
+  );
+
+  if (!includesAnyFilter(sportSpecification, HikingFilters)) {
+    return intersection(visibleUnitIds, specificationMatchedIds);
+  }
+
+  const nonHikingUnitIds = getNoneHikingUnit(visibleUnitIds, unitState);
+  const filteredNonHikingUnitIds = includesAnyFilter(
+    sportSpecification,
+    SkiingFilters,
+  )
+    ? getFilteredUnitsBySportSpecification(
+        nonHikingUnitIds,
+        unitState,
+        sportSpecification,
+      )
+    : nonHikingUnitIds;
+
+  return union(filteredNonHikingUnitIds, specificationMatchedIds);
+};
+
+// Units shown for the current filters, applied in order: sport (plus hiking
+// units when a hiking sub-filter is active) → status → sub-filters → search
+const getVisibleUnits = (
+  unitState: UnitState,
+  sport: SportFilter,
+  status: UnitFilterValues,
+  sportSpecification: string,
+  isSearchActive: boolean,
+  unitResultIDs: string[],
+): Unit[] => {
+  const unitIds = getSportUnitIds(unitState);
+  const sportUnitIds = includesAnyFilter(sportSpecification, HikingFilters)
+    ? unitIds[sport].concat(unitIds[UnitFilters.HIKING])
+    : unitIds[sport];
+  const statusUnitIds =
+    status === UnitFilters.STATUS_OK
+      ? intersection(sportUnitIds, unitIds[UnitFilters.STATUS_OK])
+      : sportUnitIds;
+
+  // Seasonal entities take precedence over regular ones with the same ID
+  const byId = { ...unitState.byId, ...unitState.seasonalById };
+  const specificationUnitIds = applySportSpecification(
+    statusUnitIds,
+    { ...unitState, byId },
+    sportSpecification,
+  );
+  const visibleUnitIds = isSearchActive
+    ? intersection(specificationUnitIds, unitResultIDs)
+    : specificationUnitIds;
+
+  return visibleUnitIds.map((id) => byId[id]).filter(Boolean);
+};
+
+// selectVisibleUnits(state, sport?, status?, sportSpecification?)
+// Every input selector receives all arguments and picks the one it needs.
+const selectUnitState = (state: AppState) => state.unit;
+const selectSportArg = (
+  _state: AppState,
+  sport: SportFilter = getDefaultSportFilter(),
+) => sport;
+const selectStatusArg = (
+  _state: AppState,
+  _sport?: SportFilter,
+  status: UnitFilterValues = getDefaultStatusFilter(),
+) => status;
+const selectSportSpecificationArg = (
+  _state: AppState,
+  _sport?: SportFilter,
+  _status?: UnitFilterValues,
+  sportSpecification: string = "",
+) => sportSpecification;
+
 export const selectVisibleUnits = createSelector(
   [
-    (state: AppState) => state.unit,
-    (state: AppState, sport: SportFilter = getDefaultSportFilter()) => sport,
-    (
-      state: AppState,
-      sport: SportFilter = getDefaultSportFilter(),
-      status: UnitFilterValues = getDefaultStatusFilter(),
-    ) => status,
-    (
-      state: AppState,
-      sport: SportFilter = getDefaultSportFilter(),
-      status: UnitFilterValues = getDefaultStatusFilter(),
-      sportSpecification: string = "",
-    ) => sportSpecification,
+    selectUnitState,
+    selectSportArg,
+    selectStatusArg,
+    selectSportSpecificationArg,
+    // Wrapped because searchSlice and unitSlice import each other, so these
+    // are not yet defined when this module is evaluated
     (state: AppState) => selectIsActive(state),
     (state: AppState) => selectUnitResultIDs(state),
   ],
-  (unitState, sport, status, sportSpecification, isSearchActive, unitResultIDs): Unit[] => {
-    // Smart fallback: use seasonal data as primary, specific data as backup
-    const getDataForSport = (sportFilter: string) => {
-      const seasonalProperty = `seasonal${sportFilter.charAt(0).toUpperCase()}${sportFilter.slice(1)}` as keyof typeof unitState;
-      const seasonalData = unitState[seasonalProperty] as string[] || [];
-      const specificData = unitState[sportFilter as keyof typeof unitState] as string[] || [];
-      
-      // Use seasonal data if available, otherwise fall back to specific data
-      return seasonalData.length > 0 ? seasonalData : specificData;
-    };
-
-    // Build sport data with smart fallback per sport
-    const currentSportData = {
-      [UnitFilters.ICE_SKATING]: getDataForSport(UnitFilters.ICE_SKATING),
-      [UnitFilters.SKIING]: getDataForSport(UnitFilters.SKIING),
-      [UnitFilters.SWIMMING]: getDataForSport(UnitFilters.SWIMMING),
-      [UnitFilters.ICE_SWIMMING]: getDataForSport(UnitFilters.ICE_SWIMMING),
-      [UnitFilters.SLEDDING]: getDataForSport(UnitFilters.SLEDDING),
-      [UnitFilters.HIKING]: getDataForSport(UnitFilters.HIKING),
-      [UnitFilters.STATUS_OK]: (() => {
-        const seasonalStatus = unitState.seasonalStatusOk || [];
-        const specificStatus = unitState.status_ok || [];
-        return seasonalStatus.length > 0 ? seasonalStatus : specificStatus;
-      })(),
-    };
-
-    const unitDataForHelpers = {
-      ...unitState,
-      byId: { ...unitState.byId, ...unitState.seasonalById },
-    };
-
-    const hasHikingSportSpecification = sportSpecification
-      .split(",")
-      .some((elm: string) => HikingFilters.includes(elm as HikingFilter));
-    const hasSkiSportSpecification = sportSpecification
-      .split(",")
-      .some((elm: string) => SkiingFilters.includes(elm as SkiingFilter));
-
-    let visibleUnits;
-    if (hasHikingSportSpecification) {
-      const selectedUnit = currentSportData[sport],
-        hikeUnit = currentSportData[UnitFilters.HIKING],
-        combinedUnit = selectedUnit.concat(hikeUnit);
-      visibleUnits = combinedUnit;
-    } else {
-      visibleUnits = currentSportData[sport];
-    }
-
-    if (status === UnitFilters.STATUS_OK) {
-      visibleUnits = intersection(
-        visibleUnits,
-        currentSportData[UnitFilters.STATUS_OK],
-      );
-    }
-
-    if (sportSpecification) {
-      if (hasHikingSportSpecification) {
-        visibleUnits = union(
-          hasSkiSportSpecification
-            ? getFilteredUnitsBySportSpecification(
-                getNoneHikingUnit(visibleUnits, unitDataForHelpers),
-                unitDataForHelpers,
-                sportSpecification,
-              )
-            : getNoneHikingUnit(visibleUnits, unitDataForHelpers),
-          getFilteredUnitsBySportSpecification(
-            visibleUnits,
-            unitDataForHelpers,
-            sportSpecification,
-          ),
-        );
-      } else {
-        visibleUnits = intersection(
-          visibleUnits,
-          getFilteredUnitsBySportSpecification(
-            visibleUnits,
-            unitDataForHelpers,
-            sportSpecification,
-          ),
-        );
-      }
-    }
-
-    if (isSearchActive) {
-      visibleUnits = intersection(visibleUnits, unitResultIDs);
-    }
-
-    return visibleUnits
-      .map((id: string) => unitDataForHelpers.byId[id])
-      .filter(Boolean);
-  },
+  getVisibleUnits,
 );
 
 export const selectIsUnitLoading = (state: AppState) =>
