@@ -410,28 +410,77 @@ export const getOnSeasonSportServices = () => {
   return SkiingServices.concat(IceSkatingServices).join(",");
 };
 
+// Units of the given IDs, in the order of the `byId` entities
+const getUnitsWithIds = (
+  unitIds: string[],
+  stateUnits: { byId: Record<string, Unit> },
+): Unit[] => {
+  const wantedIds = new Set(unitIds);
+
+  return Object.values(stateUnits.byId).filter((unit) =>
+    wantedIds.has(unit.id.toString()),
+  );
+};
+
 export const getNoneHikingUnit = (
   visibleUnits: string[],
   stateUnits: { byId: Record<string, Unit> },
-): string[] => {
-  // Create array from all the unit objects.
-  const visibleUnitObjects: Unit[] = Object.assign(
-    [],
-    Object.values(stateUnits.byId).filter((u) =>
-      visibleUnits.includes(u.id.toString()),
-    ),
-  );
+): string[] =>
+  getUnitsWithIds(visibleUnits, stateUnits)
+    .filter(
+      (unit) =>
+        !unit.services.some((service) => SupportingServices.includes(service)),
+    )
+    .map((unit) => unit.id.toString());
 
-  return visibleUnitObjects
-    .filter((u) => {
-      const containsService = u.services.some((item) =>
-        SupportingServices.includes(item),
-      );
-      return !containsService ? u : null;
-    })
-    .map((u) => u.id.toString());
-};
+const hasService = (unit: Unit, service: number) =>
+  unit.services.includes(service);
 
+// The sport specification filters that narrow the units, with what a unit
+// must have to match. The order decides the order of the matching units.
+const SPECIFICATION_FILTERS: Array<{
+  filter: string;
+  matches: (unit: Unit) => boolean;
+}> = [
+  {
+    filter: UnitFilters.SKIING_FREESTYLE,
+    matches: (unit) => Boolean(get(unit, ["extra", "lipas.skiTrackFreestyle"], null)),
+  },
+  {
+    filter: UnitFilters.SKIING_TRADITIONAL,
+    matches: (unit) => Boolean(get(unit, ["extra", "lipas.skiTrackTraditional"], null)),
+  },
+  {
+    filter: UnitFilters.SKIING_DOG_SKIJORING_TRACK,
+    matches: (unit) =>
+      unit.connections.some((connection) =>
+        connection.tags.includes(UnitConnectionTags.DOG_SKIJORING_TRACK),
+      ),
+  },
+  {
+    filter: UnitFilters.LEAN_TO,
+    matches: (unit) => hasService(unit, UnitServices.LEAN_TO),
+  },
+  {
+    filter: UnitFilters.COOKING_FACILITY,
+    matches: (unit) => hasService(unit, UnitServices.COOKING_FACILITY),
+  },
+  {
+    filter: UnitFilters.CAMPING,
+    matches: (unit) => hasService(unit, UnitServices.CAMPING),
+  },
+  {
+    filter: UnitFilters.INFORMATION_POINT,
+    matches: (unit) => hasService(unit, UnitServices.INFORMATION_POINT),
+  },
+  {
+    filter: UnitFilters.SKI_LODGE,
+    matches: (unit) => hasService(unit, UnitServices.SKI_LODGE),
+  },
+];
+
+// Of the given units, those matching any of the filters in the sport
+// specification (e.g. "traditional,cooking")
 export const getFilteredUnitsBySportSpecification = (
   visibleUnits: string[],
   stateUnits: { byId: Record<string, Unit> },
@@ -440,151 +489,16 @@ export const getFilteredUnitsBySportSpecification = (
   // If nothing to filter
   if (!sportSpecification) return visibleUnits;
 
-  // Create array from all the unit objects.
-  // Only show the ones that have already been filtered
-  const visibleUnitObjects: Unit[] = Object.assign(
-    [],
-    Object.values(stateUnits.byId).filter((u) =>
-      visibleUnits.includes(u.id.toString()),
+  // Only the units that have already been filtered are considered
+  const visibleUnitObjects = getUnitsWithIds(visibleUnits, stateUnits);
+
+  return union(
+    ...SPECIFICATION_FILTERS.filter(({ filter }) =>
+      sportSpecification.includes(filter),
+    ).map(({ matches }) =>
+      visibleUnitObjects.filter(matches).map((unit) => unit.id.toString()),
     ),
   );
-
-  const hasFreestyleFilter: boolean = sportSpecification.includes(
-    UnitFilters.SKIING_FREESTYLE,
-  );
-  const hasTraditionalFilter: boolean = sportSpecification.includes(
-    UnitFilters.SKIING_TRADITIONAL,
-  );
-  const hasDogSkijoringFilter: boolean = sportSpecification.includes(
-    UnitFilters.SKIING_DOG_SKIJORING_TRACK,
-  );
-  const hasLeanToFilter: boolean = sportSpecification.includes(
-    UnitFilters.LEAN_TO,
-  );
-  const hasCookingFilter: boolean = sportSpecification.includes(
-    UnitFilters.COOKING_FACILITY,
-  );
-  const hasCampingFilter: boolean = sportSpecification.includes(
-    UnitFilters.CAMPING,
-  );
-  const hasInfoPointFilter: boolean = sportSpecification.includes(
-    UnitFilters.INFORMATION_POINT,
-  );
-  const hasSkiLodgeFilter: boolean = sportSpecification.includes(
-    UnitFilters.SKI_LODGE,
-  );
-  const skiTrackFreestyleUnits = (): string[] => {
-    if (!hasFreestyleFilter) return [];
-
-    // Get list of unit IDs where lipas.skiTrackFreestyle is set to 1
-    return visibleUnitObjects
-      .filter((u) => {
-        return get(u, ["extra", "lipas.skiTrackFreestyle"], null) ? u : null;
-      })
-      .map((u) => u.id.toString());
-  };
-
-  const skiTrackTraditionalUnits = (): string[] => {
-    if (!hasTraditionalFilter) return [];
-
-    // Get list of unit IDs where lipas.skiTrackTraditional is set to 1
-    return visibleUnitObjects
-      .filter((u) => {
-        return get(u, ["extra", "lipas.skiTrackTraditional"], null) ? u : null;
-      })
-      .map((u) => u.id.toString());
-  };
-
-  const skiTrackDogSkijoring = (): string[] => {
-    if (!hasDogSkijoringFilter) return [];
-
-    // Get list of unit IDs where DOG_SKIJORING_TRACK connection tag is present
-    return visibleUnitObjects
-      .filter((u) => {
-        const connectionsWithDogSkijoring = u.connections.filter((c) =>
-          c.tags.includes(UnitConnectionTags.DOG_SKIJORING_TRACK),
-        );
-        return connectionsWithDogSkijoring.length ? u : null;
-      })
-      .map((u) => u.id.toString());
-  };
-
-  const leanToUnits = (): string[] => {
-    if (!hasLeanToFilter) return [];
-
-    // Get list of unit IDs where services includes LeanTo service ids
-    return visibleUnitObjects
-      .filter((u) => {
-        const containsService = u.services.includes(UnitServices.LEAN_TO);
-        return containsService ? u : null;
-      })
-      .map((u) => u.id.toString());
-  };
-
-  const CookingFacilityUnits = (): string[] => {
-    if (!hasCookingFilter) return [];
-
-    // Get list of unit IDs where services includes cooking facility service ids
-    return visibleUnitObjects
-      .filter((u) => {
-        const containsService = u.services.includes(
-          UnitServices.COOKING_FACILITY,
-        );
-        return containsService ? u : null;
-      })
-      .map((u) => u.id.toString());
-  };
-
-  const CampingUnits = (): string[] => {
-    if (!hasCampingFilter) return [];
-
-    // Get list of unit IDs where services includes camping service ids
-    return visibleUnitObjects
-      .filter((u) => {
-        const containsService = u.services.includes(UnitServices.CAMPING);
-        return containsService ? u : null;
-      })
-      .map((u) => u.id.toString());
-  };
-
-  const InformationPointUnits = (): string[] => {
-    if (!hasInfoPointFilter) return [];
-
-    // Get list of unit IDs where services includes information point service ids
-    return visibleUnitObjects
-      .filter((u) => {
-        const containsService = u.services.includes(
-          UnitServices.INFORMATION_POINT,
-        );
-        return containsService ? u : null;
-      })
-      .map((u) => u.id.toString());
-  };
-
-  const SkiLodgeUnits = (): string[] => {
-    if (!hasSkiLodgeFilter) return [];
-
-    // Get list of unit IDs where services includes ski lodge service ids
-    return visibleUnitObjects
-      .filter((u) => {
-        const containsService = u.services.includes(UnitServices.SKI_LODGE);
-        return containsService ? u : null;
-      })
-      .map((u) => u.id.toString());
-  };
-  // merge arrays into one and remove duplicate items from it
-  const filteredUnits: string[] = union(
-    skiTrackFreestyleUnits(),
-    skiTrackTraditionalUnits(),
-    skiTrackDogSkijoring(),
-    leanToUnits(),
-    CookingFacilityUnits(),
-    CampingUnits(),
-    InformationPointUnits(),
-    SkiLodgeUnits(),
-  );
-
-  return filteredUnits;
 };
 
 export const handleSingleUnitConditionUpdate = (unit: Unit) => {

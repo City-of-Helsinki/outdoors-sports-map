@@ -327,6 +327,17 @@ describe('unitSelectors', () => {
         ).toEqual([21]);
       });
 
+      it('uses the sport units for a sport the seasonal data has no units of', async () => {
+        const state = await appWith({
+          sport: UnitFilters.SKIING,
+          units: [skiTrack(1), skiTrack(2)],
+          seasonalUnits: [swimmingPlace(20)],
+        });
+
+        expect(visibleIds(state, UnitFilters.SKIING)).toEqual([1, 2]);
+        expect(visibleIds(state, UnitFilters.SWIMMING)).toEqual([20]);
+      });
+
       it('shows nothing before any units are loaded', async () => {
         const state = stateOf(createStore());
 
