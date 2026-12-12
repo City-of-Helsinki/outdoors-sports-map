@@ -13,7 +13,19 @@ const UNIT_API_COMMON_PARAMS = {
   page_size: 100,
 } as const;
 
-// Helper function to fetch all paginated results
+// Pages beyond the first are requested in parallel, at most this many at once
+const PAGE_REQUEST_CONCURRENCY = 4;
+
+type UnitsPage = {
+  results: Unit[];
+  count?: number;
+  next?: string | null;
+};
+
+// Helper function to fetch all paginated results.
+// The first page tells how many pages there are, so the rest can be fetched in
+// parallel. Without a usable `count`, the pages are followed one by one through
+// their `next` links.
 export const fetchAllPaginatedResults = async (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   baseQuery: any,
@@ -21,34 +33,72 @@ export const fetchAllPaginatedResults = async (
   initialParams: Record<string, string | number | boolean>,
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<{ data?: NormalizedUnitSchema; error?: any }> => {
-  let allResults: Unit[] = [];
-  let nextUrl: string | null | undefined = initialUrl;
+  const first = await baseQuery({ url: initialUrl, params: initialParams });
 
-  while (nextUrl) {
-    // Build params only for the first request; subsequent requests use the next URL
-    const isFirstRequest = nextUrl === initialUrl;
-    const result = await baseQuery(
-      isFirstRequest
-        ? {
-            url: nextUrl,
-            params: initialParams,
-          }
-        : nextUrl
+  if (first.error) {
+    return { error: first.error };
+  }
+
+  const firstPage = first.data as UnitsPage;
+  const pages: Unit[][] = [firstPage.results];
+
+  // The first page is full when there are more, so its size is the page size
+  // the API really uses, whatever was requested
+  const pageSize = firstPage.results.length;
+  const pageCount =
+    firstPage.next && pageSize > 0 && Number.isFinite(firstPage.count)
+      ? Math.ceil((firstPage.count as number) / pageSize)
+      : undefined;
+
+  if (firstPage.next && pageCount === undefined) {
+    let nextUrl: string | null | undefined = firstPage.next;
+
+    while (nextUrl) {
+      const result = await baseQuery(nextUrl);
+
+      if (result.error) {
+        return { error: result.error };
+      }
+
+      const page = result.data as UnitsPage;
+      pages.push(page.results);
+      nextUrl = page.next;
+    }
+  } else if (pageCount !== undefined) {
+    let failure: { error: unknown } | undefined;
+    let nextPageNumber = 2;
+
+    const fetchPagesUntilDone = async () => {
+      while (!failure && nextPageNumber <= pageCount) {
+        const pageNumber = nextPageNumber++;
+        const result = await baseQuery({
+          url: initialUrl,
+          params: { ...initialParams, page: pageNumber },
+        });
+
+        if (result.error) {
+          failure ??= { error: result.error };
+          return;
+        }
+
+        pages[pageNumber - 1] = (result.data as UnitsPage).results;
+      }
+    };
+
+    await Promise.all(
+      Array.from(
+        { length: Math.min(PAGE_REQUEST_CONCURRENCY, pageCount - 1) },
+        fetchPagesUntilDone,
+      ),
     );
 
-    if (result.error) {
-      return { error: result.error };
+    if (failure) {
+      return failure;
     }
-
-    const responseData = result.data as { results: Unit[]; next?: string | null };
-    allResults = [...allResults, ...responseData.results];
-    
-    // Use the 'next' field from the API response for subsequent pages
-    nextUrl = responseData.next;
   }
 
   return {
-    data: normalize(allResults, new schema.Array(unitSchema)),
+    data: normalize(pages.flat(), new schema.Array(unitSchema)),
   };
 };
 
