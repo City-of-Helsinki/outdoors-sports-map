@@ -20,15 +20,15 @@ const createStore = (preloadedState?: RootState) => {
     blacklist: ["api"], // Don't persist RTK Query cache
     keyPrefix: `${APP_NAME}:`,
     version: 1, // Increment version to clear old persisted state with "service" key
-    migrate: async (persisted: PersistedState): Promise<PersistedState> => {
+    migrate: (persisted: PersistedState): Promise<PersistedState> => {
       const state = persisted as LegacyPersistedState;
       // Remove old "service" key from persisted state
       if (state?.service) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { service, ...rest } = state;
-        return rest;
+        return Promise.resolve(rest);
       }
-      return state;
+      return Promise.resolve(state);
     },
   };
 
