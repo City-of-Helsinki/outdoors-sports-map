@@ -1,5 +1,4 @@
 import { createSelector } from "@reduxjs/toolkit";
-import keys from "lodash/keys";
 
 import { getSportUnitsQueryArgs, unitApi } from "./unitApi";
 import { AppState } from "../../app/types";
@@ -46,7 +45,7 @@ export type UnitSource = {
 const idsOfUnits = (
   units: Record<string, Unit>,
   predicate: (unit: Unit) => boolean,
-) => keys(units).filter((id) => units[id] && predicate(units[id]));
+) => Object.keys(units).filter((id) => units[id] && predicate(units[id]));
 
 const hasAnyService = (unit: Unit, services: number[]) =>
   Boolean(unit.services?.some((service) => services.includes(service)));
