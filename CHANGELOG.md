@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.21.2](https://github.com/City-of-Helsinki/outdoors-sports-map/compare/outdoors-sports-map-v2.21.1...outdoors-sports-map-v2.21.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* Keep the language when searching from the map view ([d5f2d2e](https://github.com/City-of-Helsinki/outdoors-sports-map/commit/d5f2d2ef7b5eadb40296599ef8c2ed00f6bf3aff))
+* Resolve mixed seasonal and regular sources consistently ([998492d](https://github.com/City-of-Helsinki/outdoors-sports-map/commit/998492def639ea24d6a8d3f6556c689bb4b6a0f2))
+* Resolve Sonar findings ([563849b](https://github.com/City-of-Helsinki/outdoors-sports-map/commit/563849bc4433b50e3d1b79de087c4d20921ba402))
+
+
+### Performance Improvements
+
+* Fetch unit pages in parallel ([a9196a5](https://github.com/City-of-Helsinki/outdoors-sports-map/commit/a9196a5c443ec395ade82e1031bd272c021ff3da))
+
 ## [2.21.1](https://github.com/City-of-Helsinki/outdoors-sports-map/compare/outdoors-sports-map-v2.21.0...outdoors-sports-map-v2.21.1) (2026-11-16)
 
 
